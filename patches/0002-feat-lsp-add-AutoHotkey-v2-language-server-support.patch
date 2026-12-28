@@ -1,4 +1,4 @@
-From bae9d97c515a856827c67dc2f73463d43fe573de Mon Sep 17 00:00:00 2001
+From c94987fe001a3115d404dcd49249d093cbdaba1c Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
 Subject: [PATCH 02/28] feat(lsp): add AutoHotkey v2 language server support

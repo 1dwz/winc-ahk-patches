@@ -1,4 +1,4 @@
-From 3031afa05be0428dede8b297389ae774189edacb Mon Sep 17 00:00:00 2001
+From e12e8be8596126178f2530832d6990d35bf54b6d Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 12:04:39 +0800
 Subject: [PATCH 14/28] fix(ai): match inline edits across line endings and

@@ -1,4 +1,4 @@
-From 7877b72d896b0dd4694bc692a847825405037481 Mon Sep 17 00:00:00 2001
+From 8b1b1b17e4b35d200e09596e98e6e0c3a4345a7f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:00:27 +0800
 Subject: [PATCH 08/28] perf(lsp): cap the AutoHotkey server's V8 young

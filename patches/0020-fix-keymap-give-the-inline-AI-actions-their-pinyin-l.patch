@@ -1,4 +1,4 @@
-From df2622d30e9fd0e024a9914732158811a4c26fe4 Mon Sep 17 00:00:00 2001
+From ffd973afeea76de558f50f1019f5ff6f9fdee35c Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 00:55:40 +0800
 Subject: [PATCH 20/28] fix(keymap): give the inline AI actions their pinyin
@@ -9,10 +9,10 @@ Subject: [PATCH 20/28] fix(keymap): give the inline AI actions their pinyin
  1 file changed, 2 insertions(+)
 
 diff --git a/crates/winc-keymap/src/action/pinyin.rs b/crates/winc-keymap/src/action/pinyin.rs
-index 1b29c9798..2d43c3272 100644
+index 3bc774539..fd6f1e3b5 100644
 --- a/crates/winc-keymap/src/action/pinyin.rs
 +++ b/crates/winc-keymap/src/action/pinyin.rs
-@@ -502,6 +502,8 @@ impl Action {
+@@ -508,6 +508,8 @@ impl Action {
              GoToSource => "zhuandaoyuandaima zdydm",
              ToggleReadOnly => "qiehuanzhidu qhzd",
              ToggleReadOnlyAll => "qiehuanquanbuzhidu qhqbzd",

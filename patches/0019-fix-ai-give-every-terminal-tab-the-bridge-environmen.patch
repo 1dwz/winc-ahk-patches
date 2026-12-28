@@ -1,4 +1,4 @@
-From 63100bdb705b8c3da6d25208c4d9a613d8d5a2c9 Mon Sep 17 00:00:00 2001
+From 990504f929a972efc0482b7bb97f467ceb9c031f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 18:07:00 +0800
 Subject: [PATCH 19/28] fix(ai): give every terminal tab the bridge environment
