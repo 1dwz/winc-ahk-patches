@@ -1,0 +1,282 @@
+# Cloud build for the AutoHotkey patch series.
+#
+# This repository is a pure patch repository: it holds `patches/*.patch` (the series) and this
+# workflow, nothing else. Every run takes the latest upstream `dev`, checks whether the series
+# still applies there (reporting the conflicting patch and files when it does not), merges the
+# series on top of it and compiles the Windows release plus the unsigned NSIS and MSI installers
+# as an artifact.
+#
+# Trigger it by hand:  gh workflow run ahk-build.yml -R 1dwz/winc-ahk-patches -f profile=release
+#
+# There is deliberately no `push` trigger: a push and a dispatch of the same commit would run
+# twice and spend the minutes twice.
+#
+# The toolchain comes from rust-toolchain.toml (installed by rustup), and the dependency cache
+# from Swatinem/rust-cache (restored on every run, saved on success).
+#
+# The installers are the upstream ones (release/windows/package.ps1) with signing left out: no
+# certificate secret is configured, so sign.ps1 returns without doing anything. The WSL remote
+# server that the installer bundles is taken from the matching upstream release asset.
+
+name: AHK build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Cargo profile to build; installers are only packaged for release"
+        type: choice
+        options: [release, debug]
+        default: release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ahk-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  UPSTREAM_REPO: https://github.com/DEEIX-AI/Winc.git
+  UPSTREAM_REF: dev
+
+jobs:
+  # 第一步：拿上游最新 dev，把 patches/ 按序 3-way 应用；有冲突就停在第一个冲突的补丁上，
+  # 报出补丁名与冲突文件（写进 job summary + 一条 error annotation），后面的编译 job 不再开跑。
+  analyze:
+    name: Check patches against upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch the latest upstream source
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/patches"
+          cp patches/*.patch "$RUNNER_TEMP/patches/"
+          git config user.email "winc-patches@localhost"
+          git config user.name "winc patches"
+          git fetch --no-tags "$UPSTREAM_REPO" "$UPSTREAM_REF"
+          git checkout --detach FETCH_HEAD
+          echo "上游 \`$UPSTREAM_REF\`：\`$(git rev-parse --short HEAD)\` $(git log -1 --format=%s)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the patch series for conflicts
+        shell: bash
+        run: |
+          total=$(ls "$RUNNER_TEMP"/patches/*.patch | wc -l)
+          applied=0
+          for patch in "$RUNNER_TEMP"/patches/*.patch; do
+            name=$(basename "$patch")
+            if git am --3way --whitespace=nowarn "$patch" > "$RUNNER_TEMP/git-am.log" 2>&1; then
+              applied=$((applied + 1))
+              echo "- 干净应用 $applied/$total \`$name\`" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            files=$(git diff --name-only --diff-filter=U)
+            {
+              echo ""
+              echo "### 补丁冲突：\`$name\`"
+              echo ""
+              echo "已干净应用 $applied / $total 个补丁，在 \`$name\` 处冲突。"
+              echo ""
+              if [ -n "$files" ]; then
+                echo "冲突文件："
+                echo ""
+                echo "$files" | sed 's/^/- /'
+              else
+                echo "没有未合并的文件（补丁上下文不匹配或补丁格式有问题）。"
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=补丁冲突::$name 与上游最新 $UPSTREAM_REF 冲突（已干净应用 $applied/$total）"
+            tail -n 60 "$RUNNER_TEMP/git-am.log"
+            exit 1
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "**无冲突：$applied / $total 个补丁全部干净应用。**" >> "$GITHUB_STEP_SUMMARY"
+
+  format:
+    name: Format
+    needs: analyze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # 云端构建的是「上游最新 + 补丁集」：拉上游 dev、检出它，再把 patches/ 里的补丁按序打上。
+      - name: Apply the patch series to the latest upstream source
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/patches"
+          cp patches/*.patch "$RUNNER_TEMP/patches/"
+          git config user.email "winc-patches@localhost"
+          git config user.name "winc patches"
+          git fetch --no-tags "$UPSTREAM_REPO" "$UPSTREAM_REF"
+          git checkout --detach FETCH_HEAD
+          git am --3way --whitespace=nowarn "$RUNNER_TEMP"/patches/*.patch
+
+      # Installs the version and components named in rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - name: rustfmt
+        run: cargo fmt --all --check
+
+  # 与 Build 并行跑的测试：保持语言元数据与 languages/*.syntax 一致，并校验 AutoHotkey
+  # 示例仍与高亮快照匹配。从 Build job 里拆出来，不占构建的关键路径。
+  checks:
+    name: Checks (Windows x64)
+    needs: analyze
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: Apply the patch series to the latest upstream source
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/patches"
+          cp patches/*.patch "$RUNNER_TEMP/patches/"
+          git config user.email "winc-patches@localhost"
+          git config user.name "winc patches"
+          git fetch --no-tags "$UPSTREAM_REPO" "$UPSTREAM_REF"
+          git checkout --detach FETCH_HEAD
+          git am --3way --whitespace=nowarn "$RUNNER_TEMP"/patches/*.patch
+
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+          # 与 Build job 的缓存分开，两者不会互相覆盖对方保存的条目。
+          prefix-key: checks
+
+      - name: Check language metadata and highlighting
+        run: cargo test --locked --target "$env:TARGET" -p winc-syntax -p xtask
+
+  build:
+    name: Build (Windows x64)
+    needs: analyze
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # On Windows, Git converts line endings to CRLF by default, which changes the language
+      # bundles, shell scripts, and test samples; the tests compare LF.
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      # 与 Format job 相同：先取上游最新 dev，再打上 patches/ 补丁集。
+      - name: Apply the patch series to the latest upstream source
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/patches"
+          cp patches/*.patch "$RUNNER_TEMP/patches/"
+          git config user.email "winc-patches@localhost"
+          git config user.name "winc patches"
+          git fetch --no-tags "$UPSTREAM_REPO" "$UPSTREAM_REF"
+          git checkout --detach FETCH_HEAD
+          git am --3way --whitespace=nowarn "$RUNNER_TEMP"/patches/*.patch
+
+      # Installs the version and components named in rust-toolchain.toml.
+      - name: Install Rust
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+
+      - name: Build
+        shell: bash
+        run: |
+          if [[ "${{ inputs.profile }}" == "debug" ]]; then
+            cargo build --locked --target "$TARGET" -p winc -p winc-pty
+            echo "PROFILE_DIR=debug" >> "$GITHUB_ENV"
+          else
+            cargo build --release --locked --target "$TARGET" -p winc -p winc-pty
+            echo "PROFILE_DIR=release" >> "$GITHUB_ENV"
+          fi
+
+      # From here on only a release build is packaged into installers.
+      - name: Generate icons
+        if: inputs.profile == 'release'
+        shell: bash
+        run: cargo xtask icons "target/$TARGET/release/bundle/icons"
+
+      - name: Fetch console host
+        if: inputs.profile == 'release'
+        shell: pwsh
+        run: ./release/windows/conpty.ps1 -Destination "target/$env:TARGET/release" -Target $env:TARGET
+
+      # The installer bundles the matching-architecture Linux server for offline WSL support.
+      # It comes from the upstream release of this version (or the latest release when this
+      # version has not been released yet).
+      - name: Fetch the WSL remote server
+        if: inputs.profile == 'release'
+        shell: bash
+        run: |
+          version="$(cat VERSION)"
+          tag="v$version"
+          gh release view "$tag" -R DEEIX-AI/Winc >/dev/null 2>&1 \
+            || tag="$(gh release view -R DEEIX-AI/Winc --json tagName -q .tagName)"
+          echo "remote server from $tag"
+          mkdir -p target/remote-server
+          gh release download "$tag" -R DEEIX-AI/Winc \
+            --pattern "winc-server-*-Linux-x86_64" -D target/remote-server --clobber
+          mv target/remote-server/winc-server-*-Linux-x86_64 target/remote-server/winc-server-Linux-x86_64
+
+      - name: Install packaging tools
+        if: inputs.profile == 'release'
+        shell: pwsh
+        run: |
+          choco install nsis --version=3.11 --allow-downgrade --yes --no-progress
+          choco install wixtoolset --version=3.14.1 --allow-downgrade --yes --no-progress
+
+      # package.ps1 reads the version and the MSI version from this file. Upstream generates it
+      # with config.mjs, which also needs the update signing key; the fork does not have that
+      # key (and has no updater to sign for), so the two versions are written directly.
+      - name: Write the build configuration
+        if: inputs.profile == 'release'
+        shell: pwsh
+        run: |
+          $version = (node release/common/version.mjs).Trim()
+          $msi = (node --input-type=module -e "import { msiVersion } from './release/common/config.mjs'; console.log(msiVersion(process.argv[1]));" $version).Trim()
+          @{ version = $version; msiVersion = $msi } |
+            ConvertTo-Json |
+            Set-Content -Encoding utf8 "$env:RUNNER_TEMP/build-config.json"
+
+      - name: Package the installers
+        if: inputs.profile == 'release'
+        shell: pwsh
+        run: ./release/windows/package.ps1 -Phase installers -Target $env:TARGET
+
+      - name: Stage the artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $release = "target/$env:TARGET/$env:PROFILE_DIR"
+          Copy-Item "$release/winc.exe", "$release/winc-pty.exe" dist/
+          if ($env:PROFILE_DIR -eq 'release') {
+            $bundle = "$release/bundle"
+            Copy-Item "$bundle/nsis/*-setup.exe", "$bundle/msi/*.msi" dist/
+          }
+          Get-ChildItem dist | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winc-windows-x64-${{ inputs.profile }}
+          path: dist/
+          retention-days: 3
+          overwrite: true

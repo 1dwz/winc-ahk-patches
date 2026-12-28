@@ -1,0 +1,74 @@
+From 56760a421e2c953c1e2f3048f3818c21e3edeaba Mon Sep 17 00:00:00 2001
+From: 9115 <1dwz@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 03:59:17 +0800
+Subject: [PATCH 28/28] fix(app): detect the install kind in telemetry without
+ the removed updates module
+
+---
+ crates/winc-app/src/telemetry.rs | 37 +++++++++++++++++++++++++++++---
+ 1 file changed, 34 insertions(+), 3 deletions(-)
+
+diff --git a/crates/winc-app/src/telemetry.rs b/crates/winc-app/src/telemetry.rs
+index 131315553..f2805584b 100644
+--- a/crates/winc-app/src/telemetry.rs
++++ b/crates/winc-app/src/telemetry.rs
+@@ -416,6 +416,37 @@ const fn arch() -> Option<&'static str> {
+     }
+ }
+ 
++/// 程序 `exe` 是否由 Scoop 安装：Scoop 在所装程序的目录里留下安装记录，新版叫
++/// `scoop-install.json`，旧版叫 `install.json` 和 `manifest.json`。
++fn from_scoop(exe: &Path) -> bool {
++    let Some(dir) = exe.parent() else {
++        return false;
++    };
++    let has = |name: &str| dir.join(name).is_file();
++    has("scoop-install.json") || (has("install.json") && has("manifest.json"))
++}
++
++/// 安装包在主程序旁写入的安装类型（`nsis` / `msi`）；没有标记或类型不认识时返回 `None`。
++fn installer_kind(exe: &Path) -> Option<&'static str> {
++    let marker = std::fs::read_to_string(exe.parent()?.join("winc-installation")).ok()?;
++    match marker.trim() {
++        "nsis" => Some("nsis"),
++        "msi" => Some("msi"),
++        _ => None,
++    }
++}
++
++/// `exe` 是否由 Pacman 安装（Arch 的包把程序装在 `/usr/bin/winc` 并在 `/var/lib/pacman/local` 里留记录）。
++#[cfg(target_os = "linux")]
++fn from_pacman(exe: &Path) -> bool {
++    exe == Path::new("/usr/bin/winc")
++        && std::fs::read_dir("/var/lib/pacman/local").is_ok_and(|entries| {
++            entries
++                .flatten()
++                .any(|entry| entry.file_name().to_string_lossy().starts_with("winc-"))
++        })
++}
++
+ fn install_kind() -> &'static str {
+     let exe = std::env::current_exe().ok();
+     #[cfg(target_os = "macos")]
+@@ -431,7 +462,7 @@ fn install_kind() -> &'static str {
+         if crate::shell_command::current_appimage().is_some() {
+             return "appimage";
+         }
+-        if crate::updates::from_pacman() {
++        if exe.as_deref().is_some_and(from_pacman) {
+             return "arch";
+         }
+         if exe.as_deref() != Some(Path::new("/usr/bin/winc")) {
+@@ -466,10 +497,10 @@ fn install_kind() -> &'static str {
+         {
+             return "winget";
+         }
+-        if crate::updates::from_scoop(exe) {
++        if from_scoop(exe) {
+             return "scoop";
+         }
+-        if let Some(kind) = crate::updates::installer_kind(exe) {
++        if let Some(kind) = installer_kind(exe) {
+             return kind;
+         }
+         if winc_config::files::portable_dir().is_some()
