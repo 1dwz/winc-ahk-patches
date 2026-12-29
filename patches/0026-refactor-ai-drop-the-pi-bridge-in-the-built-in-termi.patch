@@ -1,4 +1,4 @@
-From 2f8e28bd124a634c39f4f3bd95fc994e0fc1e8e2 Mon Sep 17 00:00:00 2001
+From 08ced97a508ab3caf8d991c7529d7ca14a83524a Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:27:47 +0800
 Subject: [PATCH 26/28] refactor(ai): drop the pi bridge in the built-in
@@ -1059,10 +1059,10 @@ index 801354177..2df77c901 100644
  /// 发给模型的上下文统一是 LF。
  #[test]
 diff --git a/crates/winc-app/src/app/input/actions.rs b/crates/winc-app/src/app/input/actions.rs
-index b9a62963b..c130f2f07 100644
+index a0dd15618..5d90fd794 100644
 --- a/crates/winc-app/src/app/input/actions.rs
 +++ b/crates/winc-app/src/app/input/actions.rs
-@@ -819,7 +819,6 @@ impl App {
+@@ -829,7 +829,6 @@ impl App {
              TerminalCopy => self.terminal_copy(false),
              TerminalPaste => self.terminal_paste(),
              NewTerminal => self.new_default_terminal_tab(),
@@ -1071,10 +1071,10 @@ index b9a62963b..c130f2f07 100644
              NewSshTerminal => self.open_terminal_host_picker(),
              CloseTerminal => self.close_terminal_pane(),
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 396f21815..05d812589 100644
+index 4076b12ec..5cbed7d43 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -1159,7 +1159,7 @@ impl App {
+@@ -1177,7 +1177,7 @@ impl App {
              }
          }
          earliest(&mut wake, self.reading_tick(now));
@@ -1102,7 +1102,7 @@ index 982432b74..9970b9806 100644
  
      /// 在 `cwd` 用 `shell` 新建一个终端标签，启动时带上额外的环境变量 `env`（`None` 的 shell 是
 diff --git a/crates/winc-config/src/plugin.rs b/crates/winc-config/src/plugin.rs
-index 0c008da34..ff9b42f3f 100644
+index 96aab4d7f..838fa07da 100644
 --- a/crates/winc-config/src/plugin.rs
 +++ b/crates/winc-config/src/plugin.rs
 @@ -83,8 +83,8 @@ pub use requires::{
@@ -1150,10 +1150,10 @@ index d3d765598..165bd76f7 100644
 -
 -ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/en-US/commands.ftl b/crates/winc-i18n/locales/en-US/commands.ftl
-index 0fb229bb0..91d386502 100644
+index 4f982a3d5..61c6d7058 100644
 --- a/crates/winc-i18n/locales/en-US/commands.ftl
 +++ b/crates/winc-i18n/locales/en-US/commands.ftl
-@@ -370,7 +370,6 @@ cmd-clear-terminal = Terminal: Clear
+@@ -371,7 +371,6 @@ cmd-clear-terminal = Terminal: Clear
  cmd-terminal-copy = Terminal: Copy
  cmd-terminal-paste = Terminal: Paste
  cmd-new-terminal = New Terminal
@@ -1195,10 +1195,10 @@ index 803fa9a23..c272a8b70 100644
 -
 -ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/zh-CN/commands.ftl b/crates/winc-i18n/locales/zh-CN/commands.ftl
-index 5513d654c..c37b00d11 100644
+index 6a7b8515d..682b62331 100644
 --- a/crates/winc-i18n/locales/zh-CN/commands.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/commands.ftl
-@@ -370,7 +370,6 @@ cmd-clear-terminal = 终端：清除
+@@ -371,7 +371,6 @@ cmd-clear-terminal = 终端：清除
  cmd-terminal-copy = 终端：复制
  cmd-terminal-paste = 终端：粘贴
  cmd-new-terminal = 新建终端
@@ -1207,10 +1207,10 @@ index 5513d654c..c37b00d11 100644
  cmd-next-terminal = 终端：下一个标签页
  cmd-previous-terminal = 终端：上一个标签页
 diff --git a/crates/winc-keymap/src/action.rs b/crates/winc-keymap/src/action.rs
-index aae84556f..5e7766a0d 100644
+index bba30abc4..7107005ed 100644
 --- a/crates/winc-keymap/src/action.rs
 +++ b/crates/winc-keymap/src/action.rs
-@@ -561,8 +561,6 @@ pub enum Action {
+@@ -563,8 +563,6 @@ pub enum Action {
      /// 把剪贴板粘贴到终端（见 `App::terminal_paste`）。
      TerminalPaste,
      NewTerminal,
@@ -1220,10 +1220,10 @@ index aae84556f..5e7766a0d 100644
      NewEditorTerminal,
      /// 选一台 SSH 主机，在其上新建终端，不打开远端目录（见 `App::open_terminal_host_picker`）。
 diff --git a/crates/winc-keymap/src/action/english.rs b/crates/winc-keymap/src/action/english.rs
-index efe7386eb..2d5aceccd 100644
+index 53793c215..585b1a9ce 100644
 --- a/crates/winc-keymap/src/action/english.rs
 +++ b/crates/winc-keymap/src/action/english.rs
-@@ -369,7 +369,6 @@ impl Action {
+@@ -370,7 +370,6 @@ impl Action {
              TerminalCopy => "Terminal: Copy",
              TerminalPaste => "Terminal: Paste",
              NewTerminal => "New Terminal",
@@ -1232,10 +1232,10 @@ index efe7386eb..2d5aceccd 100644
              NextTerminal => "Terminal: Next Tab",
              PreviousTerminal => "Terminal: Previous Tab",
 diff --git a/crates/winc-keymap/src/action/group.rs b/crates/winc-keymap/src/action/group.rs
-index cae7ebcf2..55d866cf0 100644
+index 8f52d59d2..7b98da87b 100644
 --- a/crates/winc-keymap/src/action/group.rs
 +++ b/crates/winc-keymap/src/action/group.rs
-@@ -354,7 +354,6 @@ impl Action {
+@@ -355,7 +355,6 @@ impl Action {
              | TerminalCopy
              | TerminalPaste
              | NewTerminal
@@ -1243,7 +1243,7 @@ index cae7ebcf2..55d866cf0 100644
              | NewEditorTerminal
              | NewSshTerminal
              | CloseTerminal
-@@ -462,7 +461,6 @@ impl Action {
+@@ -463,7 +462,6 @@ impl Action {
              | Action::TerminalCopy
              | Action::TerminalPaste
              | Action::NewTerminal
@@ -1252,10 +1252,10 @@ index cae7ebcf2..55d866cf0 100644
              | Action::NewSshTerminal
              | Action::CloseTerminal
 diff --git a/crates/winc-keymap/src/action/list.rs b/crates/winc-keymap/src/action/list.rs
-index bba996bf1..63c2d20e9 100644
+index b158cb36a..3d06c1c8a 100644
 --- a/crates/winc-keymap/src/action/list.rs
 +++ b/crates/winc-keymap/src/action/list.rs
-@@ -359,7 +359,6 @@ pub const ACTIONS: &[Action] = {
+@@ -360,7 +360,6 @@ pub const ACTIONS: &[Action] = {
          ShowDebugPanel,
          SendHttpRequest,
          NewTerminal,
@@ -1264,10 +1264,10 @@ index bba996bf1..63c2d20e9 100644
          TerminalCopy,
          TerminalPaste,
 diff --git a/crates/winc-keymap/src/action/pinyin.rs b/crates/winc-keymap/src/action/pinyin.rs
-index fd6f1e3b5..4938b490b 100644
+index 6036fc623..f5f661a38 100644
 --- a/crates/winc-keymap/src/action/pinyin.rs
 +++ b/crates/winc-keymap/src/action/pinyin.rs
-@@ -509,7 +509,6 @@ impl Action {
+@@ -510,7 +510,6 @@ impl Action {
              ToggleReadOnly => "qiehuanzhidu qhzd",
              ToggleReadOnlyAll => "qiehuanquanbuzhidu qhqbzd",
              InlineAi => "hangneibianji hnbj",
@@ -1276,10 +1276,10 @@ index fd6f1e3b5..4938b490b 100644
      }
  }
 diff --git a/crates/winc-keymap/src/action/title.rs b/crates/winc-keymap/src/action/title.rs
-index d4b9ca96a..fc79cd51a 100644
+index b294c2bbc..2e8e0540a 100644
 --- a/crates/winc-keymap/src/action/title.rs
 +++ b/crates/winc-keymap/src/action/title.rs
-@@ -383,7 +383,6 @@ impl Action {
+@@ -384,7 +384,6 @@ impl Action {
              TerminalCopy => t!("cmd-terminal-copy"),
              TerminalPaste => t!("cmd-terminal-paste"),
              NewTerminal => t!("cmd-new-terminal"),
@@ -1288,10 +1288,10 @@ index d4b9ca96a..fc79cd51a 100644
              NewSshTerminal => t!("cmd-new-ssh-terminal"),
              CloseTerminal => t!("cmd-close-terminal"),
 diff --git a/crates/winc-pty/src/helper.rs b/crates/winc-pty/src/helper.rs
-index f9f0b8c9e..023a4b246 100644
+index f13c31cea..227892ea1 100644
 --- a/crates/winc-pty/src/helper.rs
 +++ b/crates/winc-pty/src/helper.rs
-@@ -1339,8 +1339,6 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1349,8 +1349,6 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
      const SCRIPT_VARS: &[&[u8]] = &[b"WINC_PROMPT", b"WINC_PYTHON", b"WINC_PYTHON_ENV"];
      // 开出终端的应用的地址，终端中的 `winc --wait` 据此交给它打开。
      const OWNER: &[u8] = b"WINC_TERMINAL";
@@ -1300,7 +1300,7 @@ index f9f0b8c9e..023a4b246 100644
      // 调试适配器为在终端中启动的 Node.js 程序指定的变量，程序据此连接适配器。
      const INSPECTOR: &[u8] = b"VSCODE_INSPECTOR_OPTIONS";
      const REPLACED: &[&[u8]] = &[
-@@ -1356,10 +1354,7 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1366,10 +1364,7 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
              !REPLACED.contains(&&key[..])
                  && !SESSION.contains(&&key[..])
                  && (!SESSION_PREFIXES.iter().any(|p| key.starts_with(p)) || key == INSPECTOR)
@@ -1313,10 +1313,10 @@ index f9f0b8c9e..023a4b246 100644
          .collect();
      // 只声明编码的区域名：macOS 上是 `UTF-8`，其他系统上是 `C.UTF-8`。
 diff --git a/crates/winc-pty/src/helper/tests.rs b/crates/winc-pty/src/helper/tests.rs
-index 9957aa7e7..c3965a4ae 100644
+index a7c2bfd72..a14c70fa8 100644
 --- a/crates/winc-pty/src/helper/tests.rs
 +++ b/crates/winc-pty/src/helper/tests.rs
-@@ -99,9 +99,6 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
+@@ -119,9 +119,6 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
          pair("WINC_NONCE", "x"),
          pair("WINC_PROMPT", "0"),
          pair("WINC_TERMINAL", "/tmp/winc-app.sock"),
@@ -1326,7 +1326,7 @@ index 9957aa7e7..c3965a4ae 100644
          pair("SSH_AUTH_SOCK", "/tmp/agent"),
      ]);
      let get = |key: &str| lookup(&env, key.as_bytes());
-@@ -119,9 +116,6 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
+@@ -139,9 +136,6 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
      assert_eq!(get("SSH_AUTH_SOCK"), Some(&b"/tmp/agent"[..]));
      assert_eq!(get("WINC_PROMPT"), Some(&b"0"[..]));
      assert_eq!(get("WINC_TERMINAL"), Some(&b"/tmp/winc-app.sock"[..]));

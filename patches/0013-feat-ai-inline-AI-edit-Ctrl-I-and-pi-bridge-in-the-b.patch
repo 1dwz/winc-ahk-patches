@@ -1,4 +1,4 @@
-From 4bbca18346710876ffcba6209572cef4a9599cac Mon Sep 17 00:00:00 2001
+From c20558751428f5bb59d8259387f4d6778ca68296 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 03:29:56 +0800
 Subject: [PATCH 13/28] feat(ai): inline AI edit (Ctrl+I) and pi bridge in the
@@ -78,7 +78,7 @@ index ed42b0b12..189be4293 100644
  ## 跟随上游
  
 diff --git a/crates/winc-app/src/app.rs b/crates/winc-app/src/app.rs
-index 8a626dcb0..fadcc3a63 100644
+index 1b05e3606..11a295974 100644
 --- a/crates/winc-app/src/app.rs
 +++ b/crates/winc-app/src/app.rs
 @@ -4,6 +4,7 @@
@@ -89,7 +89,7 @@ index 8a626dcb0..fadcc3a63 100644
  pub(crate) mod animation;
  pub(crate) mod bar_buttons;
  pub(crate) mod debug;
-@@ -502,6 +503,8 @@ pub enum UserEvent {
+@@ -506,6 +507,8 @@ pub enum UserEvent {
      RemoteShells,
      /// 后台的文件操作（新建、改名、移动、删除）已完成。
      FileWorked,
@@ -98,7 +98,7 @@ index 8a626dcb0..fadcc3a63 100644
      /// 后台为一次格式化选好了工具。
      FormatPlanned,
      /// 后台为设置的格式化页算出了工具选择。
-@@ -1059,6 +1062,8 @@ pub struct App {
+@@ -1079,6 +1082,8 @@ pub struct App {
  
      /// 保存时格式化和修复的状态。
      pub format: FormatState,
@@ -107,7 +107,7 @@ index 8a626dcb0..fadcc3a63 100644
      /// `.http` 请求文件中正在发送的请求和各文档的请求行。
      pub(crate) http: editor::http::HttpState,
      /// 远端文件的十六进制视图在后台读取的要复制的字节。
-@@ -1203,6 +1208,7 @@ impl App {
+@@ -1223,6 +1228,7 @@ impl App {
              UserEvent::LinkFolderListed => self.poll_link_folders(),
              UserEvent::WatcherStarted => self.poll_watchers(),
              UserEvent::FormatPlanned => self.poll_formatting(),
@@ -1705,10 +1705,10 @@ index 000000000..ba915cb23
 +    let _ = std::fs::remove_dir_all(&dir);
 +}
 diff --git a/crates/winc-app/src/app/editor.rs b/crates/winc-app/src/app/editor.rs
-index c407f14d4..29be8cf03 100644
+index 17d4caea6..40e54350f 100644
 --- a/crates/winc-app/src/app/editor.rs
 +++ b/crates/winc-app/src/app/editor.rs
-@@ -96,6 +96,8 @@ pub enum PromptKind {
+@@ -98,6 +98,8 @@ pub enum PromptKind {
      VimSearch { forward: bool },
      /// Vim 模式的命令行。
      VimCommand,
@@ -1717,7 +1717,7 @@ index c407f14d4..29be8cf03 100644
  }
  
  impl PromptKind {
-@@ -113,6 +115,7 @@ impl PromptKind {
+@@ -115,6 +117,7 @@ impl PromptKind {
                  | Self::RenameBranch { .. }
                  | Self::NewChangelist { .. }
                  | Self::RenameChangelist { .. }
@@ -1726,10 +1726,10 @@ index c407f14d4..29be8cf03 100644
      }
  }
 diff --git a/crates/winc-app/src/app/editor/find.rs b/crates/winc-app/src/app/editor/find.rs
-index 729ee46f8..98264b4e8 100644
+index f723164d9..91037ae99 100644
 --- a/crates/winc-app/src/app/editor/find.rs
 +++ b/crates/winc-app/src/app/editor/find.rs
-@@ -878,6 +878,7 @@ impl App {
+@@ -964,6 +964,7 @@ impl App {
              PromptKind::VimSearch { .. } | PromptKind::VimCommand => {
                  self.vim_prompt_submit(&input);
              }
@@ -1789,18 +1789,18 @@ index e27ff6134..d1be402dd 100644
 -    (message, certificate)
 -}
 diff --git a/crates/winc-app/src/app/input/actions.rs b/crates/winc-app/src/app/input/actions.rs
-index c9fe19ea3..b9a62963b 100644
+index ee8a5c088..a0dd15618 100644
 --- a/crates/winc-app/src/app/input/actions.rs
 +++ b/crates/winc-app/src/app/input/actions.rs
-@@ -507,6 +507,7 @@ impl App {
-             Fix => self.fix_active(),
+@@ -514,6 +514,7 @@ impl App {
              CompareWithClipboard => self.compare_with_clipboard(),
              CompareWithSaved => self.compare_with_saved(),
+             CompareOpenTabs => self.compare_open_tabs(),
 +            InlineAi => self.open_inline_ai(),
  
              // 日志里 `⌘F` 是提交筛选输入框，不进入分支、标签搜索。
              Find if self.log_find_target() => {
-@@ -818,6 +819,7 @@ impl App {
+@@ -828,6 +829,7 @@ impl App {
              TerminalCopy => self.terminal_copy(false),
              TerminalPaste => self.terminal_paste(),
              NewTerminal => self.new_default_terminal_tab(),
@@ -1809,10 +1809,10 @@ index c9fe19ea3..b9a62963b 100644
              NewSshTerminal => self.open_terminal_host_picker(),
              CloseTerminal => self.close_terminal_pane(),
 diff --git a/crates/winc-app/src/app/input/keyboard.rs b/crates/winc-app/src/app/input/keyboard.rs
-index ad8158d6d..9279861f0 100644
+index d80547f5a..c4592c866 100644
 --- a/crates/winc-app/src/app/input/keyboard.rs
 +++ b/crates/winc-app/src/app/input/keyboard.rs
-@@ -588,6 +588,22 @@ impl App {
+@@ -593,6 +593,22 @@ impl App {
          if self.page_key(event.key) {
              return;
          }
@@ -1836,10 +1836,10 @@ index ad8158d6d..9279861f0 100644
          if !self.git.panel.docked && self.log_active() {
              self.log_key(event.key);
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 864cf6143..396f21815 100644
+index b600ada20..4076b12ec 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -780,6 +780,7 @@ impl App {
+@@ -788,6 +788,7 @@ impl App {
              | UserEvent::LinkFolderListed
              | UserEvent::WatcherStarted
              | UserEvent::FormatPlanned
@@ -1847,7 +1847,7 @@ index 864cf6143..396f21815 100644
              | UserEvent::ToolsPlanned
              | UserEvent::FileWorked
              | UserEvent::GitMergeSides
-@@ -1158,6 +1159,7 @@ impl App {
+@@ -1176,6 +1177,7 @@ impl App {
              }
          }
          earliest(&mut wake, self.reading_tick(now));
@@ -1856,7 +1856,7 @@ index 864cf6143..396f21815 100644
          earliest(&mut wake, self.auto_save_tick(now));
          let copying = self.copy_tick(now);
 diff --git a/crates/winc-app/src/app/lifecycle/notice.rs b/crates/winc-app/src/app/lifecycle/notice.rs
-index 6a51c8477..34f4802ed 100644
+index 979a65f77..720a14c3a 100644
 --- a/crates/winc-app/src/app/lifecycle/notice.rs
 +++ b/crates/winc-app/src/app/lifecycle/notice.rs
 @@ -242,6 +242,13 @@ impl App {
@@ -1874,10 +1874,10 @@ index 6a51c8477..34f4802ed 100644
          if let Some(committed) = self.lsp_rename_state() {
              return Some(Cow::Borrowed(match committed {
 diff --git a/crates/winc-app/src/app/lifecycle/startup.rs b/crates/winc-app/src/app/lifecycle/startup.rs
-index c061bb9ef..75ddd54ba 100644
+index 58b3c678f..da92c4237 100644
 --- a/crates/winc-app/src/app/lifecycle/startup.rs
 +++ b/crates/winc-app/src/app/lifecycle/startup.rs
-@@ -255,6 +255,7 @@ impl App {
+@@ -257,6 +257,7 @@ impl App {
              setup: Default::default(),
              settings: SettingsState::default(),
              format: FormatState::new(formatter()),
@@ -1957,7 +1957,7 @@ index 01221f685..f0bf75ad3 100644
                  self.want_outputs.remove(i);
              }
 diff --git a/crates/winc-app/src/app/terminal/helper.rs b/crates/winc-app/src/app/terminal/helper.rs
-index cd4440bf9..0fd5c93b0 100644
+index a7051ee4c..0de11ef1f 100644
 --- a/crates/winc-app/src/app/terminal/helper.rs
 +++ b/crates/winc-app/src/app/terminal/helper.rs
 @@ -5,9 +5,10 @@ pub(super) mod host_env;
@@ -1989,10 +1989,10 @@ index cd4440bf9..0fd5c93b0 100644
              let intos = std::mem::take(&mut t.want_into);
              let editors = std::mem::take(&mut t.want_editor);
              let columns = std::mem::take(&mut t.want_groups);
-@@ -718,6 +721,8 @@ impl App {
-                 let mut env = environment(base.clone(), prompt, &python, git_editor);
-                 apply_agent(&mut env);
+@@ -720,6 +723,8 @@ impl App {
                  apply_docker(&mut env, host.as_ref(), docker_env);
+                 let mut tab = TermTab::new(id, size);
+                 tab.set_launch_target(host, open_host.as_ref(), &launch);
 +                // 新建这个标签时指定的额外变量（在内置终端中打开 AI 会话的会话目录）。
 +                env.extend(envs.get(i).cloned().unwrap_or_default());
                  let spawn = ToHelper::Spawn {
@@ -2020,7 +2020,7 @@ index 1a6460bd6..6b54bb36e 100644
  }
  
 diff --git a/crates/winc-app/src/view/overlays.rs b/crates/winc-app/src/view/overlays.rs
-index d206a9e7e..e86e037a1 100644
+index 6d5d7c947..73504a359 100644
 --- a/crates/winc-app/src/view/overlays.rs
 +++ b/crates/winc-app/src/view/overlays.rs
 @@ -76,6 +76,11 @@ pub(super) fn draw_goto(app: &mut App, frame: &mut Frame<'_>) {
@@ -2477,18 +2477,18 @@ index 000000000..40c8ce8e3
 +
 +ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/en-US/commands.ftl b/crates/winc-i18n/locales/en-US/commands.ftl
-index 9dbffa397..0fb229bb0 100644
+index bdb62d133..4f982a3d5 100644
 --- a/crates/winc-i18n/locales/en-US/commands.ftl
 +++ b/crates/winc-i18n/locales/en-US/commands.ftl
-@@ -233,6 +233,7 @@ cmd-format-selection = Format Selection
- cmd-fix = Fix Problems
+@@ -234,6 +234,7 @@ cmd-fix = Fix Problems
  cmd-compare-with-clipboard = Compare with Clipboard
  cmd-compare-with-saved = Compare with Saved Version
+ cmd-compare-open-tabs = Compare Open Tabs
 +cmd-inline-ai = Inline AI Edit…
  cmd-find = Find
  cmd-replace = Replace
  cmd-find-next = Find Next
-@@ -369,6 +370,7 @@ cmd-clear-terminal = Terminal: Clear
+@@ -370,6 +371,7 @@ cmd-clear-terminal = Terminal: Clear
  cmd-terminal-copy = Terminal: Copy
  cmd-terminal-paste = Terminal: Paste
  cmd-new-terminal = New Terminal
@@ -2552,18 +2552,18 @@ index 000000000..eb5634fed
 +
 +ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/zh-CN/commands.ftl b/crates/winc-i18n/locales/zh-CN/commands.ftl
-index 77d9a4f9b..5513d654c 100644
+index 6fcb38406..6a7b8515d 100644
 --- a/crates/winc-i18n/locales/zh-CN/commands.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/commands.ftl
-@@ -233,6 +233,7 @@ cmd-format-selection = 格式化所选内容
- cmd-fix = 修复问题
+@@ -234,6 +234,7 @@ cmd-fix = 修复问题
  cmd-compare-with-clipboard = 与剪贴板比较
  cmd-compare-with-saved = 与已保存的版本比较
+ cmd-compare-open-tabs = 比较已打开的标签
 +cmd-inline-ai = AI 行内编辑…
  cmd-find = 查找
  cmd-replace = 替换
  cmd-find-next = 查找下一个
-@@ -369,6 +370,7 @@ cmd-clear-terminal = 终端：清除
+@@ -370,6 +371,7 @@ cmd-clear-terminal = 终端：清除
  cmd-terminal-copy = 终端：复制
  cmd-terminal-paste = 终端：粘贴
  cmd-new-terminal = 新建终端
@@ -2572,19 +2572,19 @@ index 77d9a4f9b..5513d654c 100644
  cmd-next-terminal = 终端：下一个标签页
  cmd-previous-terminal = 终端：上一个标签页
 diff --git a/crates/winc-keymap/src/action.rs b/crates/winc-keymap/src/action.rs
-index a3a9030da..aae84556f 100644
+index 5497331db..bba30abc4 100644
 --- a/crates/winc-keymap/src/action.rs
 +++ b/crates/winc-keymap/src/action.rs
-@@ -329,6 +329,8 @@ pub enum Action {
-     CompareWithClipboard,
-     /// 把当前文档与磁盘上已保存的版本比较。
+@@ -331,6 +331,8 @@ pub enum Action {
      CompareWithSaved,
+     /// 比较选中的两个标签，或为当前标签选择另一个标签比较。
+     CompareOpenTabs,
 +    /// 用设置中的模型按指示修改当前文档（`Ctrl+I`）：显示差异，确认后应用。
 +    InlineAi,
  
      Find,
      Replace,
-@@ -559,6 +561,8 @@ pub enum Action {
+@@ -561,6 +563,8 @@ pub enum Action {
      /// 把剪贴板粘贴到终端（见 `App::terminal_paste`）。
      TerminalPaste,
      NewTerminal,
@@ -2594,18 +2594,18 @@ index a3a9030da..aae84556f 100644
      NewEditorTerminal,
      /// 选一台 SSH 主机，在其上新建终端，不打开远端目录（见 `App::open_terminal_host_picker`）。
 diff --git a/crates/winc-keymap/src/action/english.rs b/crates/winc-keymap/src/action/english.rs
-index e56558c03..efe7386eb 100644
+index c061d796a..53793c215 100644
 --- a/crates/winc-keymap/src/action/english.rs
 +++ b/crates/winc-keymap/src/action/english.rs
-@@ -234,6 +234,7 @@ impl Action {
-             Fix => "Fix All Problems",
+@@ -235,6 +235,7 @@ impl Action {
              CompareWithClipboard => "Compare with Clipboard",
              CompareWithSaved => "Compare with Saved Version",
+             CompareOpenTabs => "Compare Open Tabs",
 +            InlineAi => "Inline AI Edit",
              Find => "Find",
              Replace => "Replace",
              FindNext => "Find Next",
-@@ -368,6 +369,7 @@ impl Action {
+@@ -369,6 +370,7 @@ impl Action {
              TerminalCopy => "Terminal: Copy",
              TerminalPaste => "Terminal: Paste",
              NewTerminal => "New Terminal",
@@ -2614,20 +2614,20 @@ index e56558c03..efe7386eb 100644
              NextTerminal => "Terminal: Next Tab",
              PreviousTerminal => "Terminal: Previous Tab",
 diff --git a/crates/winc-keymap/src/action/group.rs b/crates/winc-keymap/src/action/group.rs
-index 0ecb82270..cae7ebcf2 100644
+index 5fd45a0f5..8f52d59d2 100644
 --- a/crates/winc-keymap/src/action/group.rs
 +++ b/crates/winc-keymap/src/action/group.rs
-@@ -222,7 +222,8 @@ impl Action {
-             | FormatSelection
+@@ -223,7 +223,8 @@ impl Action {
              | Fix
              | CompareWithClipboard
--            | CompareWithSaved => Group::Edit,
-+            | CompareWithSaved
+             | CompareWithSaved
+-            | CompareOpenTabs => Group::Edit,
++            | CompareOpenTabs
 +            | InlineAi => Group::Edit,
              Find | Replace | FindNext | FindPrevious | HighlightWord | ClearWordHighlights
              | ReplaceOne | ReplaceAll | SelectAllMatches | ToggleCase | ToggleWord
              | ToggleRegex | FilterLines | FindInFiles | OpenSearchDialog | ReplaceInFiles
-@@ -353,6 +354,7 @@ impl Action {
+@@ -354,6 +355,7 @@ impl Action {
              | TerminalCopy
              | TerminalPaste
              | NewTerminal
@@ -2635,7 +2635,7 @@ index 0ecb82270..cae7ebcf2 100644
              | NewEditorTerminal
              | NewSshTerminal
              | CloseTerminal
-@@ -460,6 +462,7 @@ impl Action {
+@@ -461,6 +463,7 @@ impl Action {
              | Action::TerminalCopy
              | Action::TerminalPaste
              | Action::NewTerminal
@@ -2644,18 +2644,18 @@ index 0ecb82270..cae7ebcf2 100644
              | Action::NewSshTerminal
              | Action::CloseTerminal
 diff --git a/crates/winc-keymap/src/action/list.rs b/crates/winc-keymap/src/action/list.rs
-index e3ba442e3..bba996bf1 100644
+index 652f676b0..b158cb36a 100644
 --- a/crates/winc-keymap/src/action/list.rs
 +++ b/crates/winc-keymap/src/action/list.rs
-@@ -43,6 +43,7 @@ pub const ACTIONS: &[Action] = {
-         Fix,
+@@ -44,6 +44,7 @@ pub const ACTIONS: &[Action] = {
          CompareWithClipboard,
          CompareWithSaved,
+         CompareOpenTabs,
 +        InlineAi,
          Find,
          Replace,
          FindNext,
-@@ -358,6 +359,7 @@ pub const ACTIONS: &[Action] = {
+@@ -359,6 +360,7 @@ pub const ACTIONS: &[Action] = {
          ShowDebugPanel,
          SendHttpRequest,
          NewTerminal,
@@ -2664,18 +2664,18 @@ index e3ba442e3..bba996bf1 100644
          TerminalCopy,
          TerminalPaste,
 diff --git a/crates/winc-keymap/src/action/title.rs b/crates/winc-keymap/src/action/title.rs
-index 45138d085..d4b9ca96a 100644
+index 8a4f7e59b..b294c2bbc 100644
 --- a/crates/winc-keymap/src/action/title.rs
 +++ b/crates/winc-keymap/src/action/title.rs
-@@ -248,6 +248,7 @@ impl Action {
-             Fix => t!("cmd-fix"),
+@@ -249,6 +249,7 @@ impl Action {
              CompareWithClipboard => t!("cmd-compare-with-clipboard"),
              CompareWithSaved => t!("cmd-compare-with-saved"),
+             CompareOpenTabs => t!("cmd-compare-open-tabs"),
 +            InlineAi => t!("cmd-inline-ai"),
              Find => t!("cmd-find"),
              Replace => t!("cmd-replace"),
              FindNext => t!("cmd-find-next"),
-@@ -382,6 +383,7 @@ impl Action {
+@@ -383,6 +384,7 @@ impl Action {
              TerminalCopy => t!("cmd-terminal-copy"),
              TerminalPaste => t!("cmd-terminal-paste"),
              NewTerminal => t!("cmd-new-terminal"),
@@ -2773,10 +2773,10 @@ index 70311ca04..b56694323 100644
 +    }
 +}
 diff --git a/crates/winc-pty/src/helper.rs b/crates/winc-pty/src/helper.rs
-index 023a4b246..f9f0b8c9e 100644
+index 227892ea1..f13c31cea 100644
 --- a/crates/winc-pty/src/helper.rs
 +++ b/crates/winc-pty/src/helper.rs
-@@ -1339,6 +1339,8 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1349,6 +1349,8 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
      const SCRIPT_VARS: &[&[u8]] = &[b"WINC_PROMPT", b"WINC_PYTHON", b"WINC_PYTHON_ENV"];
      // 开出终端的应用的地址，终端中的 `winc --wait` 据此交给它打开。
      const OWNER: &[u8] = b"WINC_TERMINAL";
@@ -2785,7 +2785,7 @@ index 023a4b246..f9f0b8c9e 100644
      // 调试适配器为在终端中启动的 Node.js 程序指定的变量，程序据此连接适配器。
      const INSPECTOR: &[u8] = b"VSCODE_INSPECTOR_OPTIONS";
      const REPLACED: &[&[u8]] = &[
-@@ -1354,7 +1356,10 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1364,7 +1366,10 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
              !REPLACED.contains(&&key[..])
                  && !SESSION.contains(&&key[..])
                  && (!SESSION_PREFIXES.iter().any(|p| key.starts_with(p)) || key == INSPECTOR)
@@ -2798,10 +2798,10 @@ index 023a4b246..f9f0b8c9e 100644
          .collect();
      // 只声明编码的区域名：macOS 上是 `UTF-8`，其他系统上是 `C.UTF-8`。
 diff --git a/crates/winc-pty/src/helper/tests.rs b/crates/winc-pty/src/helper/tests.rs
-index c3965a4ae..9957aa7e7 100644
+index a14c70fa8..a7c2bfd72 100644
 --- a/crates/winc-pty/src/helper/tests.rs
 +++ b/crates/winc-pty/src/helper/tests.rs
-@@ -99,6 +99,9 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
+@@ -119,6 +119,9 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
          pair("WINC_NONCE", "x"),
          pair("WINC_PROMPT", "0"),
          pair("WINC_TERMINAL", "/tmp/winc-app.sock"),
@@ -2811,7 +2811,7 @@ index c3965a4ae..9957aa7e7 100644
          pair("SSH_AUTH_SOCK", "/tmp/agent"),
      ]);
      let get = |key: &str| lookup(&env, key.as_bytes());
-@@ -116,6 +119,9 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
+@@ -136,6 +139,9 @@ fn the_shell_environment_drops_the_outer_session_and_declares_utf8() {
      assert_eq!(get("SSH_AUTH_SOCK"), Some(&b"/tmp/agent"[..]));
      assert_eq!(get("WINC_PROMPT"), Some(&b"0"[..]));
      assert_eq!(get("WINC_TERMINAL"), Some(&b"/tmp/winc-app.sock"[..]));

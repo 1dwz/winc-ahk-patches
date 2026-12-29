@@ -1,4 +1,4 @@
-From 503e1e1988c89180b4e1de3f33977098d7ca3597 Mon Sep 17 00:00:00 2001
+From bf47d06534074fd4e81806e720676860c2eca2f7 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:01 +0800
 Subject: [PATCH 04/28] build: add the cloud build workflow

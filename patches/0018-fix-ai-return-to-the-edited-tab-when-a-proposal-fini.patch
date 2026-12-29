@@ -1,4 +1,4 @@
-From ae96392939598294c4d58e5df78e75ea2581dca6 Mon Sep 17 00:00:00 2001
+From 039f048d5a2e961048f9ad4e57155760677cd8da Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 16:48:33 +0800
 Subject: [PATCH 18/28] fix(ai): return to the edited tab when a proposal

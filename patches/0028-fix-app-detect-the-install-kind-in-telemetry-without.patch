@@ -1,4 +1,4 @@
-From fec72174929c253343db3f9c74b2f9a7c1e17923 Mon Sep 17 00:00:00 2001
+From 0b575036dbeec8875f5217dd07b3b610c46d49ef Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 03:59:17 +0800
 Subject: [PATCH 28/28] fix(app): detect the install kind in telemetry without

@@ -1,4 +1,4 @@
-From 85462e0ad776f6e45c049103fe6578963d043d4c Mon Sep 17 00:00:00 2001
+From 24afc74d6642b5f6e39c93a0822ce185b8c4d224 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:00:53 +0800
 Subject: [PATCH 01/28] feat(syntax): add AutoHotkey language highlighting
@@ -18,7 +18,7 @@ Registers the autohotkey language for .ahk/.ah2/.ahk2 files on top of limn's ahk
  create mode 100644 crates/winc-syntax/languages/tests/autohotkey/sample.ahk.tokens
 
 diff --git a/crates/winc-syntax/languages/order.txt b/crates/winc-syntax/languages/order.txt
-index 5c9494f6d..d7ffcd151 100644
+index e71402080..8f01ee3a2 100644
 --- a/crates/winc-syntax/languages/order.txt
 +++ b/crates/winc-syntax/languages/order.txt
 @@ -64,6 +64,7 @@ tcl
@@ -189,7 +189,7 @@ index 000000000..643a6aed3
 + 21 |     }
 + 22 | }
 diff --git a/crates/winc-syntax/src/lang/generated.rs b/crates/winc-syntax/src/lang/generated.rs
-index c7595ec6d..b1deeaa76 100644
+index 50e3a3e6e..2d206010d 100644
 --- a/crates/winc-syntax/src/lang/generated.rs
 +++ b/crates/winc-syntax/src/lang/generated.rs
 @@ -80,6 +80,7 @@ pub(super) static LANGUAGES: &[&Language] = &[
@@ -200,7 +200,7 @@ index c7595ec6d..b1deeaa76 100644
      &DOCKERFILE,
      &MAKEFILE,
      &JUSTFILE,
-@@ -138,7 +139,6 @@ pub(super) static LANGUAGES: &[&Language] = &[
+@@ -139,7 +140,6 @@ pub(super) static LANGUAGES: &[&Language] = &[
      &COMMON_LISP,
      &TSX,
      &TYPST,

@@ -1,4 +1,4 @@
-From c94987fe001a3115d404dcd49249d093cbdaba1c Mon Sep 17 00:00:00 2001
+From e5ff8ee8a6aa45972d3d5c55d1faf3c41bea2a38 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
 Subject: [PATCH 02/28] feat(lsp): add AutoHotkey v2 language server support
@@ -19,10 +19,10 @@ Resolves thqby's vscode-autohotkey2-lsp (a Node.js server) from the Winc config 
  create mode 100644 crates/winc-editor/src/tools/shell/lsp/autohotkey.rs
 
 diff --git a/crates/winc-app/src/app/plugins/contributions.rs b/crates/winc-app/src/app/plugins/contributions.rs
-index f373e59b6..ded46d52e 100644
+index 96ee27a8b..0dc8d88e3 100644
 --- a/crates/winc-app/src/app/plugins/contributions.rs
 +++ b/crates/winc-app/src/app/plugins/contributions.rs
-@@ -711,6 +711,7 @@ impl Contributions {
+@@ -715,6 +715,7 @@ impl Contributions {
                  &mut notes[index],
              );
          }
@@ -31,7 +31,7 @@ index f373e59b6..ded46d52e 100644
          out.reads_selection = out.commands.iter().any(|command| command.needs_selection);
          out.snippets.finish();
 diff --git a/crates/winc-app/src/app/plugins/contributions/tools.rs b/crates/winc-app/src/app/plugins/contributions/tools.rs
-index 0b8b14abb..68d0f8c3c 100644
+index 87b6674eb..04307b611 100644
 --- a/crates/winc-app/src/app/plugins/contributions/tools.rs
 +++ b/crates/winc-app/src/app/plugins/contributions/tools.rs
 @@ -67,6 +67,12 @@ impl ServerLists {
@@ -61,7 +61,7 @@ index 8bbc6f81a..610fcede6 100644
  }
  
 diff --git a/crates/winc-config/src/plugin.rs b/crates/winc-config/src/plugin.rs
-index 3fa682b6f..0c008da34 100644
+index bd38ad05c..96aab4d7f 100644
 --- a/crates/winc-config/src/plugin.rs
 +++ b/crates/winc-config/src/plugin.rs
 @@ -83,8 +83,8 @@ pub use requires::{
@@ -352,7 +352,7 @@ index 940761966..bb90b31e5 100644
  lsp-missing-ssh = 在 SSH 主机「{ $host }」上未找到 { $servers }
  lsp-status-crashed = { $server } · 已停止
 diff --git a/crates/winc-lsp/src/server.rs b/crates/winc-lsp/src/server.rs
-index 6d08a9925..910b9eeb8 100644
+index cb7db821f..e4741b4af 100644
 --- a/crates/winc-lsp/src/server.rs
 +++ b/crates/winc-lsp/src/server.rs
 @@ -9,6 +9,8 @@ pub fn language_id<'a>(language: &'a str, file: &Path) -> &'a str {
