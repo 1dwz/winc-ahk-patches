@@ -1,7 +1,7 @@
-From 4246f8529286dbe5fdce1521b07a08ed73faee56 Mon Sep 17 00:00:00 2001
+From eb58ef032103633d6cf9c92ef6ec7f594594a5eb Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:47:52 +0800
-Subject: [PATCH 10/29] feat(lsp): build the AutoHotkey language server from
+Subject: [PATCH 10/30] feat(lsp): build the AutoHotkey language server from
  our own fork
 
 The server now comes from 1dwz/vscode-autohotkey2-lsp (three type-inference

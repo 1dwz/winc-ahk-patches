@@ -1,7 +1,7 @@
-From ac98774d1331ea18ce30fef7cc7e3f22e53118a6 Mon Sep 17 00:00:00 2001
+From 8b7681560a574cdaba3da5c3bf30d57f6997fc17 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:36:54 +0800
-Subject: [PATCH 06/29] build: package NSIS and MSI installers in the cloud
+Subject: [PATCH 06/30] build: package NSIS and MSI installers in the cloud
  build
 
 Runs the upstream packaging script (release/windows/package.ps1) unsigned, using the WSL server from the upstream release, the console host from NuGet, generated icons and a build configuration without the update signing key.

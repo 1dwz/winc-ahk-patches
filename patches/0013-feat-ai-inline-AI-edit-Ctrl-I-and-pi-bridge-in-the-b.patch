@@ -1,7 +1,7 @@
-From 54926ab845e4893585860bccf412f5ced4f6dbac Mon Sep 17 00:00:00 2001
+From 5b0759e30a3f4642f4dd89401a278f94493c7e4c Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 03:29:56 +0800
-Subject: [PATCH 13/29] feat(ai): inline AI edit (Ctrl+I) and pi bridge in the
+Subject: [PATCH 13/30] feat(ai): inline AI edit (Ctrl+I) and pi bridge in the
  built-in terminal
 
 ---

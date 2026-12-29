@@ -1,0 +1,227 @@
+From 70ddf6102a8f1b6134e7461cb7ca57fdd9ac32b6 Mon Sep 17 00:00:00 2001
+From: 9115 <1dwz@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 03:43:50 +0800
+Subject: [PATCH 30/30] feat(ai): send the whole #Include graph and sort the
+ library paths
+
+---
+ FORK.md                                  |  2 +-
+ crates/winc-app/src/app/ai/includes.rs   |  6 +--
+ crates/winc-app/src/app/ai/tests.rs      | 67 ++++++++++++++++++++++++
+ crates/winc-editor/src/tools/ai.rs       | 24 ++++++++-
+ crates/winc-editor/src/tools/ai/tests.rs | 46 ++++++++++++++++
+ 5 files changed, 139 insertions(+), 6 deletions(-)
+
+diff --git a/FORK.md b/FORK.md
+index 8543ca775..b5faa98fd 100644
+--- a/FORK.md
++++ b/FORK.md
+@@ -56,7 +56,7 @@
+ - 收到回答后以当前文档为准生成提案：在只读差异标签（标题「AI 编辑：文件名」）里展示「当前 / AI 建议」。状态栏提示「Enter 接受 · Esc 拒绝」。Enter 应用并回到原文档；Esc 丢弃。关闭差异标签、文档在等待确认时被改过（revision 变了）、或再次按 `Ctrl+I`，都会丢弃提案且不动文档。请求进行中再按 `Ctrl+I` 取消。
+ - 实现：`crates/winc-editor/src/tools/ai.rs`（上下文、解析、应用，纯函数 + 测试）、`crates/winc-app/src/app/ai.rs`（状态机、请求、确认）。
+ - 请求头 `session-id`（命中上游缓存用）：每次请求按 `winc-` + FNV-1a（接口地址、模型、会话作用域、系统指示）的 16 位十六进制算一个会话标识（`winc_editor::ai::session_id`）。行内编辑的作用域是文档完整路径（未命名用名字），提交信息是仓库根；同一文件改正文、换选区、换指示都不改变它。网关（manifold 透传、sensenova-gateway 的 `resolveSessionID` 认这个头）据此把请求粘到同一个上游账号，而上游的上下文缓存以（账号, 会话）为作用域，所以稳定前缀（规则 + `#Include` 的库文件全文）能命中。`ai.headers` 里配了同名头则以配置的为准。
+-- AutoHotkey 上下文增强（`crates/winc-app/src/app/ai/includes.rs`）：当前文档是 `autohotkey` 且有磁盘路径时，解析正文的 `#Include` / `#IncludeAgain`（跳过 `;` 行注释与 `/* */` 块注释，去掉行尾注释；支持 `*i` 可选、`<库名>` 在 `Lib/` 下找；展开 `%A_ScriptDir%` / `%A_LineFile%` / `%A_MyDocuments%` 与环境变量），递归读取（最多 4 层、16 个文件、合计 192 Ki 字符，超出截断并注 `[rest of this file omitted]`），去重（规范化路径），读不到的文件跳过。内容以 `<included_file name="…" path="…">` 形式放在**系统指示**的规则后面（只读参考、不得修改它们）；同一文件反复请求时这一段逐字节不变，服务端的上下文前缀缓存可命中。读取按（大小, 修改时间）缓存，文件变了才重新读盘；不依赖工作区，未命名文档自然没有引用。OpenAI 系协议自动缓存前缀；Anthropic（Messages）协议的 `system` 达到 2048 字符时发成带 `cache_control: {"type":"ephemeral"}` 的内容块。
++- AutoHotkey 上下文增强（`crates/winc-app/src/app/ai/includes.rs`）：当前文档是 `autohotkey` 且有磁盘路径时，解析正文的 `#Include` / `#IncludeAgain`（跳过 `;` 行注释与 `/* */` 块注释，去掉行尾注释；支持 `*i` 可选、`<库名>` 在 `Lib/` 下找；展开 `%A_ScriptDir%` / `%A_LineFile%` / `%A_MyDocuments%` 与环境变量），递归读取（最多 8 层、64 个文件、合计 512 Ki 字符，超出截断并注 `[rest of this file omitted]`），去重（规范化路径），读不到的文件跳过。引用文件按完整路径排序后发送：系统指示里先列一份完整路径清单（每行 1 个），再按同一顺序给出各文件的 `<included_file name="…" path="…">` 内容（放在**系统指示**的规则后面，只读参考、不得修改它们），顺序只取决于有哪些文件，脚本里 `#Include` 的先后变化不影响这一段；同一文件反复请求时这一段逐字节不变，服务端的上下文前缀缓存可命中。读取按（大小, 修改时间）缓存，文件变了才重新读盘；不依赖工作区，未命名文档自然没有引用。OpenAI 系协议自动缓存前缀；Anthropic（Messages）协议的 `system` 达到 2048 字符时发成带 `cache_control: {"type":"ephemeral"}` 的内容块。
+ - 键位变动：三个预设（IDEA / VS Code / Eclipse）里 `Ctrl+I` / `⌘I` 都改为 `inlineAi`。原先占用它的 `LspComplete` 只保留 `Ctrl+Space`，`MarkdownItalic` 的默认键被移除（仍可在命令面板或自定义键位里绑定）。`winc-keymap` 测试 `ctrl_i_runs_inline_ai_in_every_preset_and_never_completion` 验证 3 预设 × 3 系统。
+ 
+ ## 跟随上游
+diff --git a/crates/winc-app/src/app/ai/includes.rs b/crates/winc-app/src/app/ai/includes.rs
+index 1b6b6f358..393c834da 100644
+--- a/crates/winc-app/src/app/ai/includes.rs
++++ b/crates/winc-app/src/app/ai/includes.rs
+@@ -13,13 +13,13 @@ use winc_backend::fs;
+ use winc_editor::ai::{self, InlineReference};
+ 
+ /// 引用文件内容合计最多发送的字符数；用完后不再添加其余文件，最后一个可能被截断。
+-pub(super) const REFERENCES_LIMIT: usize = 192 * 1024;
++pub(super) const REFERENCES_LIMIT: usize = 512 * 1024;
+ 
+ /// 最多展开的层数：当前文件直接引用的是第 1 层。
+-const MAX_DEPTH: usize = 4;
++const MAX_DEPTH: usize = 8;
+ 
+ /// 最多发送的引用文件数。
+-const MAX_FILES: usize = 16;
++const MAX_FILES: usize = 64;
+ 
+ /// 引用文件内容的缓存（每个窗口一份，见 [`crate::app::ai::AiState`]）。
+ #[derive(Default)]
+diff --git a/crates/winc-app/src/app/ai/tests.rs b/crates/winc-app/src/app/ai/tests.rs
+index 2df77c901..5e75d0c46 100644
+--- a/crates/winc-app/src/app/ai/tests.rs
++++ b/crates/winc-app/src/app/ai/tests.rs
+@@ -491,6 +491,73 @@ fn ahk_includes_are_followed_recursively_and_once() {
+     let _ = std::fs::remove_dir_all(&dir);
+ }
+ 
++/// 引用链更深、同一层文件更多时也完整展开：6 层引用链和并列的 20 个文件都各发送一次，
++/// 不再被旧的 4 层 / 16 个文件上限截断。
++#[test]
++fn ahk_includes_cover_deep_chains_and_many_files() {
++    let mut files: Vec<(String, String)> = Vec::new();
++    // main.ahk → l1.ahk → … → l6.ahk：比旧的 4 层上限更深。
++    let chain = 6;
++    for i in 1..=chain {
++        let mut text = String::new();
++        if i < chain {
++            text.push_str(&format!("#Include l{}.ahk\n", i + 1));
++        }
++        text.push_str(&format!("fn_l{i}()\n"));
++        files.push((format!("l{i}.ahk"), text));
++    }
++    // 同一层并列 20 个文件：超过旧的 16 个文件上限。
++    let mut main = String::from("#Include l1.ahk\n");
++    for i in 0..20 {
++        let name = format!("m{i:02}.ahk");
++        files.push((name.clone(), format!("fn_m{i}()\n")));
++        main.push_str(&format!("#Include {name}\n"));
++    }
++    let mut pairs: Vec<(&str, &str)> = files
++        .iter()
++        .map(|(name, text)| (name.as_str(), text.as_str()))
++        .collect();
++    pairs.push(("main.ahk", main.as_str()));
++    let (dir, id, mut app) = ahk_project("deep", &pairs);
++    let context = app.inline_context(id, "x").unwrap();
++    let mut got: Vec<String> = context
++        .references
++        .iter()
++        .map(|file| file.name.clone())
++        .collect();
++    assert_eq!(got.len(), chain + 20, "{got:?}");
++    got.sort();
++    let mut want: Vec<String> = (1..=chain).map(|i| format!("l{i}.ahk")).collect();
++    want.extend((0..20).map(|i| format!("m{i:02}.ahk")));
++    want.sort();
++    assert_eq!(got, want, "每一层、每一个被引用的文件都恰好发送一次");
++    let (system, _) = ai::inline_request(&context);
++    assert!(system.contains("fn_l6()"), "最深一层的文件也要发送");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++/// 内容预算（512 Ki 字符）覆盖整个库：20 万字符的库文件不再在旧的 192 Ki 字符处被截断。
++#[test]
++fn ahk_include_budget_covers_a_large_library() {
++    let huge = "x".repeat(200_000);
++    let (dir, id, mut app) = ahk_project(
++        "budget",
++        &[
++            ("main.ahk", "#Include huge.ahk\n"),
++            ("huge.ahk", huge.as_str()),
++        ],
++    );
++    let context = app.inline_context(id, "x").unwrap();
++    assert_eq!(context.references.len(), 1);
++    assert!(
++        !context.references[0].truncated,
++        "{:?}",
++        context.references.len()
++    );
++    assert_eq!(context.references[0].content.chars().count(), 200_000);
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
+ /// 非 AutoHotkey 文件不会因为正文里有 `#Include` 字样就去读那些文件。
+ #[test]
+ fn non_ahk_documents_do_not_resolve_includes() {
+diff --git a/crates/winc-editor/src/tools/ai.rs b/crates/winc-editor/src/tools/ai.rs
+index 919d62990..57a81fa64 100644
+--- a/crates/winc-editor/src/tools/ai.rs
++++ b/crates/winc-editor/src/tools/ai.rs
+@@ -520,17 +520,37 @@ const REFERENCES_NOTE: &str = "\
+ The current file includes the files below (read-only reference). Use the functions and classes
+ they define exactly as declared; do not propose edits to these files.";
+ 
++/// 系统指示中引用文件路径清单的说明：清单里每行一个完整路径。
++const REFERENCES_LIST_NOTE: &str = "Full paths of these files, sorted (one per line):";
++
+ /// 返回行内编辑请求的系统指示和用户内容。
+ ///
+ /// 系统指示为固定的规则，加上当前文件引用的其他文件（如 `AutoHotkey` 的 `#Include`）；用户内容
+ /// 依次给出文件（整篇，或长文件的一段摘录）、选中的文字、光标位置和用户的指示。引用文件放在
+-/// 系统指示里，同一文件的多次请求前缀相同，便于模型服务命中上下文缓存。
++/// 系统指示里，同一文件的多次请求前缀相同，便于模型服务命中上下文缓存。引用文件按完整路径
++/// 排序：先列一份完整路径清单（每行一个），再按同一顺序给出各文件内容；顺序只取决于有哪些
++/// 文件，脚本里 `#Include` 的先后变化不影响这一段。
+ pub fn inline_request(context: &InlineContext) -> (String, String) {
+     let mut system = INLINE_INSTRUCTIONS.to_owned();
+     if !context.references.is_empty() {
++        // 按完整路径排序（不区分大小写；小写相同再按原样比较，顺序确定）：同一批文件的
++        // 系统指示逐字节相同，服务端的上下文前缀缓存才能命中。
++        let mut references: Vec<&InlineReference> = context.references.iter().collect();
++        references.sort_by(|a, b| {
++            a.path
++                .to_lowercase()
++                .cmp(&b.path.to_lowercase())
++                .then_with(|| a.path.cmp(&b.path))
++        });
+         system.push_str("\n\n");
+         system.push_str(REFERENCES_NOTE);
+-        for reference in &context.references {
++        system.push('\n');
++        system.push_str(REFERENCES_LIST_NOTE);
++        for reference in &references {
++            system.push('\n');
++            system.push_str(&reference.path);
++        }
++        for reference in &references {
+             let _ = write!(
+                 system,
+                 "\n\n<included_file name=\"{}\" path=\"{}\">\n",
+diff --git a/crates/winc-editor/src/tools/ai/tests.rs b/crates/winc-editor/src/tools/ai/tests.rs
+index f0657419b..d02747fa4 100644
+--- a/crates/winc-editor/src/tools/ai/tests.rs
++++ b/crates/winc-editor/src/tools/ai/tests.rs
+@@ -302,6 +302,52 @@ fn inline_request_puts_referenced_files_in_the_system_prompt() {
+     assert_eq!(inline_request(&plain).0, INLINE_INSTRUCTIONS);
+ }
+ 
++/// 引用文件按完整路径排序：系统指示里先列一份完整路径清单（每行一个），再按同一顺序给出
++/// 各文件内容；传入顺序打乱也不影响系统指示。
++#[test]
++fn inline_request_lists_reference_paths_sorted_one_per_line() {
++    let reference = |name: &str, path: &str| InlineReference {
++        name: name.into(),
++        path: path.into(),
++        content: format!("// {name}\n"),
++        truncated: false,
++    };
++    let context = InlineContext {
++        name: "main.ahk".into(),
++        path: Some("C:\\Scripts\\main.ahk".into()),
++        language: "autohotkey".into(),
++        content: "#Include json.ahk\n".into(),
++        excerpt: None,
++        total_lines: 1,
++        selection: String::new(),
++        selection_lines: None,
++        cursor_line: 1,
++        cursor_col: 1,
++        instruction: "x".into(),
++        references: vec![
++            reference("json.ahk", "C:\\Scripts\\json.ahk"),
++            reference("Arr.ahk", "C:\\Scripts\\Arr.ahk"),
++            reference("big.ahk", "C:\\Scripts\\big.ahk"),
++        ],
++    };
++    let (system, _) = inline_request(&context);
++    assert!(
++        system.contains(
++            "Full paths of these files, sorted (one per line):\n\
++             C:\\Scripts\\Arr.ahk\nC:\\Scripts\\big.ahk\nC:\\Scripts\\json.ahk\n"
++        ),
++        "{system}"
++    );
++    let arr = system.find("name=\"Arr.ahk\"").unwrap();
++    let big = system.find("name=\"big.ahk\"").unwrap();
++    let json = system.find("name=\"json.ahk\"").unwrap();
++    assert!(arr < big && big < json, "{system}");
++    // 传入顺序不影响结果：同一批引用文件逐个对调过来，系统指示逐字节相同。
++    let mut reversed = context.clone();
++    reversed.references.reverse();
++    assert_eq!(inline_request(&reversed).0, system);
++}
++
+ #[test]
+ fn ahk_includes_reads_the_directive_forms_and_skips_comments() {
+     let script = "\

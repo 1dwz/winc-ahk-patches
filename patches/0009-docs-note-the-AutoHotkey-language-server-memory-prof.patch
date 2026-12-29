@@ -1,7 +1,7 @@
-From 6634504cce1ce384c2470842639ff7c3963369bf Mon Sep 17 00:00:00 2001
+From 55e5c335551b830351ea8e875811d2af3bd817da Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:01:00 +0800
-Subject: [PATCH 09/29] docs: note the AutoHotkey language server memory
+Subject: [PATCH 09/30] docs: note the AutoHotkey language server memory
  profile
 
 ---

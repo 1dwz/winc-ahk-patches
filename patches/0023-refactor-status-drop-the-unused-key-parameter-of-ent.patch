@@ -1,7 +1,7 @@
-From c281aadd0c5add821f586ea6ea705c36f3a89b6c Mon Sep 17 00:00:00 2001
+From c67567ee021f9ebd4641007633b7888ba589efab Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 00:58:13 +0800
-Subject: [PATCH 23/29] refactor(status): drop the unused key parameter of
+Subject: [PATCH 23/30] refactor(status): drop the unused key parameter of
  entry_width
 
 ---

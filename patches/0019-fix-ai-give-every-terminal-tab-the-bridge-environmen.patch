@@ -1,7 +1,7 @@
-From 237c7404b2ccb381da01243f7cfc80e1f6e0966b Mon Sep 17 00:00:00 2001
+From fe701eea1dfa7cfebc2e07ebee3bb23638c94a9f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 18:07:00 +0800
-Subject: [PATCH 19/29] fix(ai): give every terminal tab the bridge environment
+Subject: [PATCH 19/30] fix(ai): give every terminal tab the bridge environment
 
 ---
  FORK.md                              |  5 ++--
