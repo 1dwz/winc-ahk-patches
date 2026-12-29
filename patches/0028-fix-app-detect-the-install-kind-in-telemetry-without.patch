@@ -1,7 +1,7 @@
-From 0b575036dbeec8875f5217dd07b3b610c46d49ef Mon Sep 17 00:00:00 2001
+From 0877165ed1089c06199e3e50700b7dbd438a55be Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Mon, 28 Dec 2026 03:59:17 +0800
-Subject: [PATCH 28/28] fix(app): detect the install kind in telemetry without
+Subject: [PATCH 28/29] fix(app): detect the install kind in telemetry without
  the removed updates module
 
 ---

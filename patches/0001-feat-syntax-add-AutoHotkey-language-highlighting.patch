@@ -1,7 +1,7 @@
-From 24afc74d6642b5f6e39c93a0822ce185b8c4d224 Mon Sep 17 00:00:00 2001
+From bdede65313a494515f8d7c6f3a476faec2d64e00 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:00:53 +0800
-Subject: [PATCH 01/28] feat(syntax): add AutoHotkey language highlighting
+Subject: [PATCH 01/29] feat(syntax): add AutoHotkey language highlighting
 
 Registers the autohotkey language for .ahk/.ah2/.ahk2 files on top of limn's ahk grammar, and adds highlighting snapshots.
 ---

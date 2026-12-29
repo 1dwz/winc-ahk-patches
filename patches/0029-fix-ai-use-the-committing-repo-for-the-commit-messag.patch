@@ -1,0 +1,23 @@
+From df999c1edf1e2b24d9ece333ae17b2c4716754ce Mon Sep 17 00:00:00 2001
+From: 9115 <1dwz@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 03:09:34 +0800
+Subject: [PATCH 29/29] fix(ai): use the committing repo for the commit-message
+ session scope
+
+---
+ crates/winc-app/src/app/git/commit/generate.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/winc-app/src/app/git/commit/generate.rs b/crates/winc-app/src/app/git/commit/generate.rs
+index 486622bbf..b881f8bbc 100644
+--- a/crates/winc-app/src/app/git/commit/generate.rs
++++ b/crates/winc-app/src/app/git/commit/generate.rs
+@@ -219,7 +219,7 @@ impl App {
+                 // 可能等待用户解锁钥匙串，只在这个后台线程中读取。
+                 endpoint.api_key = ai_key::effective(endpoint.api_key.take());
+                 // 会话标识用仓库根：同一仓库的指令与系统指示不变时标识不变，缓存才能命中。
+-                let scope = root.display().to_string();
++                let scope = repo.display().to_string();
+                 let reply = ai::complete(&endpoint, &system, &input, &scope, curl, &cancel);
+                 let empty = t!("git-generate-empty").to_owned();
+                 reply.map_err(|error| {

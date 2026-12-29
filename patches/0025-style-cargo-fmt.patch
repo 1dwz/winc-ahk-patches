@@ -1,14 +1,14 @@
-From 497c78f6d1e78b2db90dfb7ac860e62759662788 Mon Sep 17 00:00:00 2001
+From 589f1183465024ff3416f1b76e98594391945f19 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 01:01:45 +0800
-Subject: [PATCH 25/28] style: cargo fmt
+Subject: [PATCH 25/29] style: cargo fmt
 
 ---
  crates/winc-app/src/view/status.rs | 1 -
  1 file changed, 1 deletion(-)
 
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index 0f6b23084..0f71d541a 100644
+index a408d5b17..eb3d18d27 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
 @@ -583,7 +583,6 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {

@@ -1,7 +1,7 @@
-From 007cc45bbfa6a8f680b1fa7e19fd8d485091ad7d Mon Sep 17 00:00:00 2001
+From c281aadd0c5add821f586ea6ea705c36f3a89b6c Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 00:58:13 +0800
-Subject: [PATCH 23/28] refactor(status): drop the unused key parameter of
+Subject: [PATCH 23/29] refactor(status): drop the unused key parameter of
  entry_width
 
 ---
@@ -9,7 +9,7 @@ Subject: [PATCH 23/28] refactor(status): drop the unused key parameter of
  1 file changed, 2 insertions(+), 3 deletions(-)
 
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index ec0bb412f..0f6b23084 100644
+index 69cd9e93e..a408d5b17 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
 @@ -87,7 +87,7 @@ fn group_reserve(

@@ -1,7 +1,7 @@
-From a1adb122db14f45dfb96286b6ef456ca1200cd48 Mon Sep 17 00:00:00 2001
+From 423160deb5b7ff95edb957bf99bbdfc2308f508a Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
-Subject: [PATCH 03/28] feat: remove the in-app update mechanism
+Subject: [PATCH 03/29] feat: remove the in-app update mechanism
 
 Drops the automatic update check, download and install (including the Sparkle path on macOS), the update status in the status bar and the About page, and the update.autoCheck setting. Plugin updates are unchanged.
 ---
@@ -45,8 +45,9 @@ Drops the automatic update check, download and install (including the Sparkle pa
  crates/winc-layout/src/settings/controls.rs   |  11 +-
  .../winc-layout/src/settings/descriptions.rs  |   3 -
  crates/winc-layout/src/settings/names.rs      |   5 +-
- crates/winc-layout/src/settings/pages.rs      |  10 +-
- 41 files changed, 60 insertions(+), 2724 deletions(-)
+ crates/winc-layout/src/settings/pages.rs      |   6 +-
+ .../src/settings/pages/sections.rs            |   4 -
+ 42 files changed, 60 insertions(+), 2724 deletions(-)
  delete mode 100644 crates/winc-app/src/macos/updates.rs
  delete mode 100644 crates/winc-app/src/updates.rs
  delete mode 100644 crates/winc-app/src/updates/appimage.rs
@@ -56,7 +57,7 @@ Drops the automatic update check, download and install (including the Sparkle pa
  delete mode 100644 crates/winc-app/src/updates/tests.rs
 
 diff --git a/crates/winc-app/src/app.rs b/crates/winc-app/src/app.rs
-index 828e4c46c..1b05e3606 100644
+index 8888f3237..10dcd03ef 100644
 --- a/crates/winc-app/src/app.rs
 +++ b/crates/winc-app/src/app.rs
 @@ -91,7 +91,6 @@ pub(crate) use lifecycle::wallpaper::Layer as WallpaperLayer;
@@ -84,10 +85,10 @@ index 828e4c46c..1b05e3606 100644
      /// 变化后读到了当前的外观。门户通知全部窗口，Windows 只通知收到消息的窗口。
      #[cfg_attr(
 diff --git a/crates/winc-app/src/app/lifecycle/closing.rs b/crates/winc-app/src/app/lifecycle/closing.rs
-index f4a099dda..68b657e9d 100644
+index 92f0992d2..576de0d6b 100644
 --- a/crates/winc-app/src/app/lifecycle/closing.rs
 +++ b/crates/winc-app/src/app/lifecycle/closing.rs
-@@ -140,20 +140,13 @@ impl App {
+@@ -141,20 +141,13 @@ impl App {
      }
  
      /// 重新启动 Winc：要求退出后再次启动（见 [`crate::relaunch`]），之后与退出相同，未保存的
@@ -109,7 +110,7 @@ index f4a099dda..68b657e9d 100644
          self.request_quit();
      }
  
-@@ -1399,10 +1392,7 @@ pub struct Closing {
+@@ -1407,10 +1400,7 @@ pub struct Closing {
      keep: Vec<DocumentId>,
  }
  
@@ -122,10 +123,10 @@ index f4a099dda..68b657e9d 100644
 -    crate::updates::cancel_restart();
  }
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 674e6b437..b600ada20 100644
+index 06337af4e..546ca3845 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -936,9 +936,6 @@ impl App {
+@@ -943,9 +943,6 @@ impl App {
              }
              UserEvent::Opened(_)
              | UserEvent::NewWindow
@@ -136,10 +137,10 @@ index 674e6b437..b600ada20 100644
              | UserEvent::WindowControlsChanged(_)
              | UserEvent::ThemesLoaded(..)
 diff --git a/crates/winc-app/src/app/lifecycle/startup.rs b/crates/winc-app/src/app/lifecycle/startup.rs
-index 50fdd68f8..58b3c678f 100644
+index 5d31da948..720b876dc 100644
 --- a/crates/winc-app/src/app/lifecycle/startup.rs
 +++ b/crates/winc-app/src/app/lifecycle/startup.rs
-@@ -319,33 +319,10 @@ impl App {
+@@ -322,33 +322,10 @@ impl App {
          app
      }
  
@@ -174,7 +175,7 @@ index 50fdd68f8..58b3c678f 100644
          // 系统中的最近目录（程序坞菜单、任务栏跳转列表）独立保存：启动时按当前的最近列表核对
          // 一次，之后随列表变化重写。
          self.sync_system_recents();
-@@ -399,22 +376,6 @@ impl App {
+@@ -402,22 +379,6 @@ impl App {
                  let _ = reopen.send_event(UserEvent::Reopen);
              });
  
@@ -213,10 +214,10 @@ index 86af0e36e..802804bf5 100644
      let (_, base) = channels.split_whitespace().next()?.split_once('=')?;
      let base = base.trim_end_matches('/');
 diff --git a/crates/winc-app/src/app/settings.rs b/crates/winc-app/src/app/settings.rs
-index cb3d53b78..bff07c3ed 100644
+index 7ea0b54d8..268662953 100644
 --- a/crates/winc-app/src/app/settings.rs
 +++ b/crates/winc-app/src/app/settings.rs
-@@ -643,8 +643,7 @@ impl App {
+@@ -665,8 +665,7 @@ impl App {
                  let area = self.settings_value_area(&layout, setting)?;
                  area.contains(x, y).then_some(part)
              }
@@ -373,22 +374,22 @@ index d2e7ed422..a1ecab6f1 100644
      /// 使用，并在状态栏提示；`setting` 是「关于」页的版本号一行。
      pub(in crate::app) fn settings_copy_value(&mut self, setting: Setting) {
 diff --git a/crates/winc-app/src/app/settings/formatters.rs b/crates/winc-app/src/app/settings/formatters.rs
-index 8d2ac5fa0..91447dd95 100644
+index 357c41a1b..42121d468 100644
 --- a/crates/winc-app/src/app/settings/formatters.rs
 +++ b/crates/winc-app/src/app/settings/formatters.rs
-@@ -815,7 +815,6 @@ impl App {
+@@ -828,7 +828,6 @@ impl App {
                  return self.open_context_menu(MenuTarget::Proxy, (row.control.right(), y));
              }
              _ if setting.is_text_field() => return self.settings_start_editing(setting),
 -            Setting::Updates => return self.settings_check_updates(),
+             Setting::ConfigKey(key) => return self.open_global_config_key(key),
+             Setting::ProjectConfigKey(key) => return self.open_project_config(Some(key)),
              Setting::OpenConfig => return self.open_global_config(),
-             Setting::OpenProjectConfig => return self.open_project_config(),
-             Setting::DefaultApps => {
 diff --git a/crates/winc-app/src/app/settings/switches.rs b/crates/winc-app/src/app/settings/switches.rs
-index 3ebd18058..0f1c501fd 100644
+index 53571ded9..6dfa6e63a 100644
 --- a/crates/winc-app/src/app/settings/switches.rs
 +++ b/crates/winc-app/src/app/settings/switches.rs
-@@ -96,7 +96,6 @@ impl App {
+@@ -99,7 +99,6 @@ impl App {
              Setting::MarkdownSelectionToolbar => {
                  self.config.markdown_selection_toolbar != Some(false)
              }
@@ -396,7 +397,7 @@ index 3ebd18058..0f1c501fd 100644
              Setting::AiVerifyCertificate => self.config.ai_verify_certificate != Some(false),
              Setting::SystemTitleBar => self.config.ui_native_title_bar == Some(true),
              Setting::GitModule => self.git_enabled(),
-@@ -318,7 +317,6 @@ impl App {
+@@ -336,7 +335,6 @@ impl App {
              Setting::LatexFocus => self.config.latex_focus = Some(on),
              Setting::MarkdownTypewriter => self.config.markdown_typewriter = Some(on),
              Setting::MarkdownSelectionToolbar => self.config.markdown_selection_toolbar = Some(on),
@@ -453,10 +454,10 @@ index 262f13f0a..ca9303507 100644
                  | StatusItem::Plugin(_),
                  _,
 diff --git a/crates/winc-app/src/icons.rs b/crates/winc-app/src/icons.rs
-index 74201ab99..1bf55ae47 100644
+index a2b017249..2112b333c 100644
 --- a/crates/winc-app/src/icons.rs
 +++ b/crates/winc-app/src/icons.rs
-@@ -438,30 +438,6 @@ pub fn download(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: R
+@@ -419,30 +419,6 @@ pub fn download(frame: &mut Frame<'_>, center: (f32, f32), color: Color, clip: R
      draw(frame, icon, center, extent, RING_STROKE, color, clip);
  }
  
@@ -488,7 +489,7 @@ index 74201ab99..1bf55ae47 100644
  pub fn spin_turn() -> f32 {
      static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 diff --git a/crates/winc-app/src/lib.rs b/crates/winc-app/src/lib.rs
-index 3711ba1b3..970387316 100644
+index 8ed02d8d6..30f46ac96 100644
 --- a/crates/winc-app/src/lib.rs
 +++ b/crates/winc-app/src/lib.rs
 @@ -40,8 +40,6 @@ mod system;
@@ -500,7 +501,7 @@ index 3711ba1b3..970387316 100644
  mod view;
  #[cfg(all(unix, not(target_os = "macos")))]
  mod wayland;
-@@ -538,14 +536,8 @@ pub fn run() {
+@@ -547,14 +545,8 @@ pub fn run() {
      if failed {
          exit_after_cleanup(1);
      }
@@ -2713,12 +2714,12 @@ index 87099a184..000000000
 -    );
 -}
 diff --git a/crates/winc-app/src/view/settings.rs b/crates/winc-app/src/view/settings.rs
-index 2aea20c6c..a056e3105 100644
+index ea8d10c49..28b129242 100644
 --- a/crates/winc-app/src/view/settings.rs
 +++ b/crates/winc-app/src/view/settings.rs
-@@ -517,12 +517,6 @@ fn draw_row(
-                     let text = ellipsize(frame, problem, app.fonts.ui_small, room - 18.0);
-                     ui_text_small(frame, app, x + 18.0, bottom, &text, p.warning, clip);
+@@ -498,12 +498,6 @@ fn draw_row(
+                 Setting::FormatCommand(_) | Setting::FixCommand(_) | Setting::LspCommand(..) => {
+                     draw_tool_detail(app, frame, row.setting, bottom)
                  }
 -                // 更新：说明换成当前的状态，找到新版本时用强调色。
 -                Setting::Updates => {
@@ -2729,7 +2730,7 @@ index 2aea20c6c..a056e3105 100644
                  // 说明按布局时的宽度折行，最后一行仍放不下时在末尾截短。
                  setting => {
                      let text = app.settings.listed.plugin_value(setting).map_or_else(
-@@ -661,20 +655,11 @@ fn draw_row(
+@@ -635,20 +629,11 @@ fn draw_row(
              );
              None
          }
@@ -2753,7 +2754,7 @@ index 2aea20c6c..a056e3105 100644
          SettingControl::Themes => {
              draw_mode(app, frame, row, clip);
              None
-@@ -890,65 +875,6 @@ fn draw_product(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Re
+@@ -828,65 +813,6 @@ fn draw_product(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Re
      ui_text(frame, app, x, area, &text, p.text_muted, clip);
  }
  
@@ -2820,7 +2821,7 @@ index 2aea20c6c..a056e3105 100644
  fn two_lines(row: Rect) -> (Rect, Rect) {
      let top = Rect::new(row.x, row.y + 5.0, row.w, 26.0);
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index 2f386a6f8..ec0bb412f 100644
+index 842fc19b3..69cd9e93e 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
 @@ -65,14 +65,6 @@ const BRANCH_ICON: f32 = 14.0;
@@ -3078,10 +3079,10 @@ index 2f386a6f8..ec0bb412f 100644
      // Git 模块开着、目录在仓库里时是工作树（有多个位置时）和分支名，分支名有上游时跟着领先落后的
      // 提交数，有分支操作在跑时跟着在做什么。点击弹出系统菜单。开关模块、换仓库时淡入淡出
 diff --git a/crates/winc-app/src/view/workspace/panel.rs b/crates/winc-app/src/view/workspace/panel.rs
-index 32e637b69..bd38041b2 100644
+index 7db12e64d..a71f3733a 100644
 --- a/crates/winc-app/src/view/workspace/panel.rs
 +++ b/crates/winc-app/src/view/workspace/panel.rs
-@@ -978,10 +978,6 @@ pub(in crate::view) fn tooltip(app: &App) -> Option<(Rect, String)> {
+@@ -985,10 +985,6 @@ pub(in crate::view) fn tooltip(app: &App) -> Option<(Rect, String)> {
                  with_key(&app.remote_tip(), Some(Action::RemoteConnect)),
              ))
          }
@@ -3093,7 +3094,7 @@ index 32e637b69..bd38041b2 100644
              part @ (PickerPart::ConfigureShortcut(_) | PickerPart::RemoveBookmarks(_)),
          ) => {
 diff --git a/crates/winc-app/src/winc.rs b/crates/winc-app/src/winc.rs
-index a968174b8..507bd1609 100644
+index 6a3631319..f20245e10 100644
 --- a/crates/winc-app/src/winc.rs
 +++ b/crates/winc-app/src/winc.rs
 @@ -208,39 +208,6 @@ impl PartialEq for Handoff {
@@ -3148,7 +3149,7 @@ index a968174b8..507bd1609 100644
      pub wallpaper: RefCell<std::rc::Weak<crate::app::WallpaperLayer>>,
      /// 各窗口的系统窗口；窗口增减时刷新。查询光标下是哪个窗口时用。
 diff --git a/crates/winc-app/src/winc/events.rs b/crates/winc-app/src/winc/events.rs
-index c6d1b34ec..2545021a3 100644
+index ff7dbf81b..ff04faa24 100644
 --- a/crates/winc-app/src/winc/events.rs
 +++ b/crates/winc-app/src/winc/events.rs
 @@ -24,35 +24,6 @@ impl ApplicationHandler<Envelope> for Winc {
@@ -3232,10 +3233,10 @@ index 77b4b0e16..c93b53f4f 100644
              slot.app.closing.quit_requested = false;
              slot.app.closing.approved.clear();
 diff --git a/crates/winc-config/src/config.rs b/crates/winc-config/src/config.rs
-index 4c5f33013..3e204ba7d 100644
+index 38e9fa138..04b2cb5f8 100644
 --- a/crates/winc-config/src/config.rs
 +++ b/crates/winc-config/src/config.rs
-@@ -327,10 +327,6 @@ pub struct Config {
+@@ -335,10 +335,6 @@ pub struct Config {
      /// 粘贴图片的文件名（不含扩展名），`${filename}` 表示文档主名，`${date}` 表示粘贴时刻，
      /// 未设置时为 `image`。
      pub markdown_image_name: Option<String>,
@@ -3247,7 +3248,7 @@ index 4c5f33013..3e204ba7d 100644
      /// 数据、路径或文档内容），默认为是。
      ///
 diff --git a/crates/winc-config/src/config/fields.rs b/crates/winc-config/src/config/fields.rs
-index 3a55a6fae..b2c4101f7 100644
+index 6ff957296..76eccab48 100644
 --- a/crates/winc-config/src/config/fields.rs
 +++ b/crates/winc-config/src/config/fields.rs
 @@ -152,7 +152,6 @@ pub(super) static SECTIONS: &[(&str, &[Field])] = &[
@@ -3258,7 +3259,7 @@ index 3a55a6fae..b2c4101f7 100644
      ("telemetry", TELEMETRY),
      ("terminal", TERMINAL),
      ("vim", VIM),
-@@ -424,9 +423,6 @@ const LATEX: &[Field] = &[
+@@ -347,9 +346,6 @@ const LATEX: &[Field] = &[
      bool_field!("focusMode", latex_focus),
  ];
  
@@ -3269,10 +3270,10 @@ index 3a55a6fae..b2c4101f7 100644
  const TELEMETRY: &[Field] = &[bool_field!("enabled", telemetry_enabled)];
  
 diff --git a/crates/winc-i18n/locales/en-US/settings.ftl b/crates/winc-i18n/locales/en-US/settings.ftl
-index 9b8395d69..a6492698f 100644
+index 310c8cde0..cd3249ce8 100644
 --- a/crates/winc-i18n/locales/en-US/settings.ftl
 +++ b/crates/winc-i18n/locales/en-US/settings.ftl
-@@ -60,7 +60,6 @@ settings-group-ai-headers = AI Request Headers
+@@ -61,7 +61,6 @@ settings-group-ai-headers = AI Request Headers
  settings-group-on-save = On Save
  settings-page-general = General
  settings-group-language = Language
@@ -3280,7 +3281,7 @@ index 9b8395d69..a6492698f 100644
  settings-group-theme = Theme
  settings-group-interface = Interface
  settings-group-links = Links
-@@ -313,7 +312,6 @@ settings-split-preview-position-right = Right
+@@ -397,7 +396,6 @@ settings-split-preview-position-right = Right
  settings-split-preview-position-left = Left
  settings-split-preview-position-bottom = Bottom
  settings-split-preview-position-top = Top
@@ -3288,7 +3289,7 @@ index 9b8395d69..a6492698f 100644
  settings-system-title-bar = System Title Bar
  settings-trim-trailing-whitespace = Trim Trailing Whitespace
  settings-insert-final-newline = Insert Final Newline
-@@ -555,7 +553,6 @@ settings-markdown-typewriter-desc = Keep the current line centered while editing
+@@ -643,7 +641,6 @@ settings-markdown-typewriter-desc = Keep the current line centered while editing
  settings-markdown-selection-toolbar-desc = Show formatting buttons after selecting text
  settings-markdown-image-folder-desc = Relative to the Markdown file’s folder; { "${ProjectRoot}" } is the project root and { "${filename}" } is the file name
  settings-markdown-image-name-desc = Without extension; { "${filename}" } is the file name, { "${date}" } the paste time
@@ -3296,7 +3297,7 @@ index 9b8395d69..a6492698f 100644
  settings-system-title-bar-desc = Let the desktop draw the title bar and window frame
  settings-version = Version
  settings-version-line = Version { $version }
-@@ -565,31 +562,8 @@ settings-sponsor = Sponsor
+@@ -653,31 +650,8 @@ settings-sponsor = Sponsor
  settings-license = License
  settings-link-open-failed = Couldn’t open link: { $error }
  settings-version-info-copied = Copied version information
@@ -3329,10 +3330,10 @@ index 9b8395d69..a6492698f 100644
  settings-insert-final-newline-desc = End files with a line break before saving; .editorconfig takes precedence
  settings-format-on-save-desc = Format files with the chosen formatter before saving
 diff --git a/crates/winc-i18n/locales/en-US/workspace.ftl b/crates/winc-i18n/locales/en-US/workspace.ftl
-index 3653f352a..3bc4cdecb 100644
+index ddd865879..4cab98efe 100644
 --- a/crates/winc-i18n/locales/en-US/workspace.ftl
 +++ b/crates/winc-i18n/locales/en-US/workspace.ftl
-@@ -557,11 +557,6 @@ workspace-tip-log-target-not-loaded = The target commit hasn’t loaded yet
+@@ -558,11 +558,6 @@ workspace-tip-log-target-not-loaded = The target commit hasn’t loaded yet
  ## Status bar
  
  workspace-status-spaces = Spaces: { $size }
@@ -3345,10 +3346,10 @@ index 3653f352a..3bc4cdecb 100644
  workspace-status-position-selected = { $position } ({ $count } selected)
  workspace-status-position-lines = { $position } ({ $lines } lines, { $count } selected)
 diff --git a/crates/winc-i18n/locales/zh-CN/settings.ftl b/crates/winc-i18n/locales/zh-CN/settings.ftl
-index f9f5310af..68c3559b2 100644
+index 8fd928758..94c8d13f1 100644
 --- a/crates/winc-i18n/locales/zh-CN/settings.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/settings.ftl
-@@ -60,7 +60,6 @@ settings-group-ai-headers = AI 请求头
+@@ -61,7 +61,6 @@ settings-group-ai-headers = AI 请求头
  settings-group-on-save = 保存时
  settings-page-general = 通用
  settings-group-language = 语言
@@ -3356,7 +3357,7 @@ index f9f5310af..68c3559b2 100644
  settings-group-theme = 主题
  settings-group-interface = 界面
  settings-group-links = 链接
-@@ -310,7 +309,6 @@ settings-split-preview-position-right = 右侧
+@@ -394,7 +393,6 @@ settings-split-preview-position-right = 右侧
  settings-split-preview-position-left = 左侧
  settings-split-preview-position-bottom = 下方
  settings-split-preview-position-top = 上方
@@ -3364,7 +3365,7 @@ index f9f5310af..68c3559b2 100644
  settings-system-title-bar = 系统标题栏
  settings-trim-trailing-whitespace = 删除行尾空白
  settings-insert-final-newline = 末尾补换行
-@@ -552,7 +550,6 @@ settings-markdown-typewriter-desc = 编辑 Markdown 时当前行保持在中间
+@@ -640,7 +638,6 @@ settings-markdown-typewriter-desc = 编辑 Markdown 时当前行保持在中间
  settings-markdown-selection-toolbar-desc = 选中文字后显示格式按钮
  settings-markdown-image-folder-desc = 相对于 Markdown 文件所在的目录，可用 { "${ProjectRoot}" } 代表项目根目录、{ "${filename}" } 代表文件名
  settings-markdown-image-name-desc = 不含扩展名，可用 { "${filename}" } 代表文件名、{ "${date}" } 代表粘贴时间
@@ -3372,7 +3373,7 @@ index f9f5310af..68c3559b2 100644
  settings-system-title-bar-desc = 由桌面环境绘制标题栏和窗口边框
  settings-version = 版本
  settings-version-line = 版本 { $version }
-@@ -562,31 +559,8 @@ settings-sponsor = 赞助
+@@ -650,31 +647,8 @@ settings-sponsor = 赞助
  settings-license = 开源许可
  settings-link-open-failed = 无法打开链接：{ $error }
  settings-version-info-copied = 已复制版本信息
@@ -3405,10 +3406,10 @@ index f9f5310af..68c3559b2 100644
  settings-insert-final-newline-desc = 保存前在文件末尾补一个换行；.editorconfig 的设置优先
  settings-format-on-save-desc = 保存前用所选的格式化工具整理文件
 diff --git a/crates/winc-i18n/locales/zh-CN/workspace.ftl b/crates/winc-i18n/locales/zh-CN/workspace.ftl
-index c245bd742..fd754d715 100644
+index 7b357bb41..3814a5da4 100644
 --- a/crates/winc-i18n/locales/zh-CN/workspace.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/workspace.ftl
-@@ -470,11 +470,6 @@ workspace-tip-log-target-not-loaded = 目标提交尚未加载
+@@ -471,11 +471,6 @@ workspace-tip-log-target-not-loaded = 目标提交尚未加载
  ## 状态栏
  
  workspace-status-spaces = 空格：{ $size }
@@ -3421,10 +3422,10 @@ index c245bd742..fd754d715 100644
  workspace-status-position-selected = { $position }（{ $count } 个字符）
  workspace-status-position-lines = { $position }（{ $lines } 行，{ $count } 个字符）
 diff --git a/crates/winc-layout/src/settings.rs b/crates/winc-layout/src/settings.rs
-index bcb5b507b..4a984a0ca 100644
+index ef3bcf2ae..f997fe63d 100644
 --- a/crates/winc-layout/src/settings.rs
 +++ b/crates/winc-layout/src/settings.rs
-@@ -293,8 +293,6 @@ pub enum Setting {
+@@ -316,8 +316,6 @@ pub enum Setting {
      LatexPath,
      /// 编辑 LaTeX 时淡化光标所在段落以外的文字（`latex.focusMode`）。
      LatexFocus,
@@ -3433,7 +3434,7 @@ index bcb5b507b..4a984a0ca 100644
      /// 联网命令的代理方式和地址（`network.systemProxy`、`network.proxy`）。
      Proxy,
      /// 用户自己的 `git` 命令是否使用代理（`network.proxyGit`）。
-@@ -305,8 +303,6 @@ pub enum Setting {
+@@ -328,8 +326,6 @@ pub enum Setting {
      Telemetry,
      /// 「关于」页的版本号，只读。
      Version,
@@ -3443,10 +3444,10 @@ index bcb5b507b..4a984a0ca 100644
      ReleaseNotes,
      /// 「关于」页的官网链接。
 diff --git a/crates/winc-layout/src/settings/controls.rs b/crates/winc-layout/src/settings/controls.rs
-index f6fb40295..d2c36f652 100644
+index caac87393..fc3ed3c50 100644
 --- a/crates/winc-layout/src/settings/controls.rs
 +++ b/crates/winc-layout/src/settings/controls.rs
-@@ -214,7 +214,6 @@ impl Setting {
+@@ -245,7 +245,6 @@ impl Setting {
              | Setting::LatexFocus
              | Setting::MarkdownTypewriter
              | Setting::MarkdownSelectionToolbar
@@ -3454,7 +3455,7 @@ index f6fb40295..d2c36f652 100644
              | Setting::AiVerifyCertificate
              | Setting::TrimTrailingWhitespace
              | Setting::InsertFinalNewline
-@@ -368,8 +367,7 @@ impl Setting {
+@@ -410,8 +409,7 @@ impl Setting {
              | Setting::Discord
              | Setting::Sponsor
              | Setting::License => SettingControl::Link,
@@ -3464,7 +3465,7 @@ index f6fb40295..d2c36f652 100644
              | Setting::InstallPlugin
              | Setting::PluginCategory
              | Setting::CommunityLoad
-@@ -697,17 +695,12 @@ pub fn description_room(row: Rect, control: Rect) -> f32 {
+@@ -753,17 +751,12 @@ pub fn description_room(row: Rect, control: Rect) -> f32 {
  
  /// 把 `setting` 的说明 `text` 按宽度 `room` 折成多行，最多 [`SETTINGS_DESC_LINES`] 行。
  /// 放不下时最后一行是剩下的全部文字，由绘制时在末尾截短。
@@ -3484,10 +3485,10 @@ index f6fb40295..d2c36f652 100644
      if lines.len() > SETTINGS_DESC_LINES {
          // 各行都是 `text` 的子串：最后一行从它在 `text` 中的位置一直取到末尾。
 diff --git a/crates/winc-layout/src/settings/descriptions.rs b/crates/winc-layout/src/settings/descriptions.rs
-index 28d3b99bc..76ab19df1 100644
+index 9f2b07718..972279b71 100644
 --- a/crates/winc-layout/src/settings/descriptions.rs
 +++ b/crates/winc-layout/src/settings/descriptions.rs
-@@ -143,9 +143,6 @@ impl Setting {
+@@ -147,9 +147,6 @@ impl Setting {
              }
              Setting::MarkdownImageFolder => Some(t!("settings-markdown-image-folder-desc")),
              Setting::MarkdownImageName => Some(t!("settings-markdown-image-name-desc")),
@@ -3498,10 +3499,10 @@ index 28d3b99bc..76ab19df1 100644
              Setting::KeyMatches => Some(t!("settings-key-matches-desc")),
              Setting::TrimTrailingWhitespace => Some(t!("settings-trim-trailing-whitespace-desc")),
 diff --git a/crates/winc-layout/src/settings/names.rs b/crates/winc-layout/src/settings/names.rs
-index e3525cddd..183a1d495 100644
+index e07665d33..c34a92759 100644
 --- a/crates/winc-layout/src/settings/names.rs
 +++ b/crates/winc-layout/src/settings/names.rs
-@@ -136,7 +136,6 @@ impl Setting {
+@@ -140,7 +140,6 @@ impl Setting {
              S::MarkdownImageName => "markdown.imageName",
              S::LatexPath => "latex.path",
              S::LatexFocus => "latex.focusMode",
@@ -3509,7 +3510,7 @@ index e3525cddd..183a1d495 100644
              S::Proxy => "network.proxy",
              S::ProxyGit => "network.proxyGit",
              S::ProxyAi => "network.proxyAi",
-@@ -224,7 +223,7 @@ impl Setting {
+@@ -231,7 +230,7 @@ impl Setting {
              S::AiHeader(_) | S::AddAiHeader => return None,
              // 各键的归属合在 `vim.handleKeys` 一项中，逐键改写和恢复默认。
              S::VimKey(_) => return None,
@@ -3518,7 +3519,7 @@ index e3525cddd..183a1d495 100644
              S::Website | S::Repository | S::Community | S::Discord | S::Sponsor | S::License => {
                  return None;
              }
-@@ -399,7 +398,6 @@ impl Setting {
+@@ -425,7 +424,6 @@ impl Setting {
              Setting::MarkdownSelectionToolbar => t!("settings-markdown-selection-toolbar"),
              Setting::MarkdownImageFolder => t!("settings-markdown-image-folder"),
              Setting::MarkdownImageName => t!("settings-markdown-image-name"),
@@ -3526,7 +3527,7 @@ index e3525cddd..183a1d495 100644
              Setting::Telemetry => t!("settings-telemetry"),
              Setting::Version => t!("settings-version"),
              Setting::Website => t!("settings-website"),
-@@ -408,7 +406,6 @@ impl Setting {
+@@ -434,7 +432,6 @@ impl Setting {
              Setting::Discord => "Discord",
              Setting::Sponsor => t!("settings-sponsor"),
              Setting::License => t!("settings-license"),
@@ -3535,21 +3536,10 @@ index e3525cddd..183a1d495 100644
              Setting::TrimTrailingWhitespace => t!("settings-trim-trailing-whitespace"),
              Setting::InsertFinalNewline => t!("settings-insert-final-newline"),
 diff --git a/crates/winc-layout/src/settings/pages.rs b/crates/winc-layout/src/settings/pages.rs
-index a7dba87a3..92c9bf536 100644
+index b75c355f4..f421179fc 100644
 --- a/crates/winc-layout/src/settings/pages.rs
 +++ b/crates/winc-layout/src/settings/pages.rs
-@@ -668,10 +668,6 @@ impl SettingsPage {
-             SettingsPage::Keys => Vec::new(),
-             SettingsPage::About => vec![
-                 plain(vec![S::Version]),
--                group(
--                    t!("settings-group-updates"),
--                    vec![S::CheckUpdates, S::Updates],
--                ),
-                 group(t!("settings-group-privacy"), vec![S::Telemetry]),
-                 group(
-                     t!("settings-group-links"),
-@@ -719,7 +715,7 @@ impl Setting {
+@@ -227,7 +227,7 @@ impl Setting {
              | S::CloseWhenEmpty
              | S::QuitOnLastWindowClose => SettingsPage::General,
              S::Proxy | S::ProxyGit | S::ProxyAi => SettingsPage::General,
@@ -3558,7 +3548,7 @@ index a7dba87a3..92c9bf536 100644
              S::Theme | S::LightTheme | S::DarkTheme | S::UiFont | S::UiSize | S::FontWeight => {
                  SettingsPage::Appearance
              }
-@@ -934,9 +930,7 @@ impl Setting {
+@@ -474,9 +474,7 @@ impl Setting {
              | S::HostServerDir
              | S::HostEnv(_)
              | S::AddHostEnv => SettingsPage::Remote,
@@ -3569,3 +3559,18 @@ index a7dba87a3..92c9bf536 100644
              S::Community | S::Discord | S::Sponsor | S::License => SettingsPage::About,
              S::Keymap | S::KeyMatches | S::KeySearch => SettingsPage::Keys,
          }
+diff --git a/crates/winc-layout/src/settings/pages/sections.rs b/crates/winc-layout/src/settings/pages/sections.rs
+index 7be60889a..a4bffa025 100644
+--- a/crates/winc-layout/src/settings/pages/sections.rs
++++ b/crates/winc-layout/src/settings/pages/sections.rs
+@@ -53,10 +53,6 @@ impl SettingsPage {
+             SettingsPage::Advanced => advanced(),
+             SettingsPage::About => vec![
+                 plain(vec![S::Version]),
+-                group(
+-                    t!("settings-group-updates"),
+-                    vec![S::CheckUpdates, S::Updates],
+-                ),
+                 group(t!("settings-group-privacy"), vec![S::Telemetry]),
+                 group(
+                     t!("settings-group-links"),

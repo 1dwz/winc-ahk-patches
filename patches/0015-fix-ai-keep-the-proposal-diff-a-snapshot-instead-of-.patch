@@ -1,7 +1,7 @@
-From 8097f7e16ad369b6e6e71c62e366a284dfb75c7d Mon Sep 17 00:00:00 2001
+From 8f9063abccfd11406b81b954aa90d8d8c505639b Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 13:13:09 +0800
-Subject: [PATCH 15/28] fix(ai): keep the proposal diff a snapshot instead of
+Subject: [PATCH 15/29] fix(ai): keep the proposal diff a snapshot instead of
  syncing the worktree
 
 ---

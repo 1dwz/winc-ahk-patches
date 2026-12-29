@@ -1,7 +1,7 @@
-From c20558751428f5bb59d8259387f4d6778ca68296 Mon Sep 17 00:00:00 2001
+From 54926ab845e4893585860bccf412f5ced4f6dbac Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 03:29:56 +0800
-Subject: [PATCH 13/28] feat(ai): inline AI edit (Ctrl+I) and pi bridge in the
+Subject: [PATCH 13/29] feat(ai): inline AI edit (Ctrl+I) and pi bridge in the
  built-in terminal
 
 ---
@@ -78,7 +78,7 @@ index ed42b0b12..189be4293 100644
  ## 跟随上游
  
 diff --git a/crates/winc-app/src/app.rs b/crates/winc-app/src/app.rs
-index 1b05e3606..11a295974 100644
+index 10dcd03ef..6782b01e8 100644
 --- a/crates/winc-app/src/app.rs
 +++ b/crates/winc-app/src/app.rs
 @@ -4,6 +4,7 @@
@@ -89,7 +89,7 @@ index 1b05e3606..11a295974 100644
  pub(crate) mod animation;
  pub(crate) mod bar_buttons;
  pub(crate) mod debug;
-@@ -506,6 +507,8 @@ pub enum UserEvent {
+@@ -508,6 +509,8 @@ pub enum UserEvent {
      RemoteShells,
      /// 后台的文件操作（新建、改名、移动、删除）已完成。
      FileWorked,
@@ -98,7 +98,7 @@ index 1b05e3606..11a295974 100644
      /// 后台为一次格式化选好了工具。
      FormatPlanned,
      /// 后台为设置的格式化页算出了工具选择。
-@@ -1079,6 +1082,8 @@ pub struct App {
+@@ -1086,6 +1089,8 @@ pub struct App {
  
      /// 保存时格式化和修复的状态。
      pub format: FormatState,
@@ -107,7 +107,7 @@ index 1b05e3606..11a295974 100644
      /// `.http` 请求文件中正在发送的请求和各文档的请求行。
      pub(crate) http: editor::http::HttpState,
      /// 远端文件的十六进制视图在后台读取的要复制的字节。
-@@ -1223,6 +1228,7 @@ impl App {
+@@ -1230,6 +1235,7 @@ impl App {
              UserEvent::LinkFolderListed => self.poll_link_folders(),
              UserEvent::WatcherStarted => self.poll_watchers(),
              UserEvent::FormatPlanned => self.poll_formatting(),
@@ -1705,19 +1705,19 @@ index 000000000..ba915cb23
 +    let _ = std::fs::remove_dir_all(&dir);
 +}
 diff --git a/crates/winc-app/src/app/editor.rs b/crates/winc-app/src/app/editor.rs
-index 17d4caea6..40e54350f 100644
+index 5e42022b0..5a0f7b122 100644
 --- a/crates/winc-app/src/app/editor.rs
 +++ b/crates/winc-app/src/app/editor.rs
-@@ -98,6 +98,8 @@ pub enum PromptKind {
-     VimSearch { forward: bool },
-     /// Vim 模式的命令行。
+@@ -102,6 +102,8 @@ pub enum PromptKind {
      VimCommand,
+     /// Helix 键位按匹配改动选区的模式。
+     VimFilter(winc_vim::Filter),
 +    /// 行内 AI 编辑的指示：`doc` 是要修改的文档。
 +    AiInline { doc: DocumentId },
  }
  
  impl PromptKind {
-@@ -115,6 +117,7 @@ impl PromptKind {
+@@ -122,6 +124,7 @@ impl PromptKind {
                  | Self::RenameBranch { .. }
                  | Self::NewChangelist { .. }
                  | Self::RenameChangelist { .. }
@@ -1726,11 +1726,11 @@ index 17d4caea6..40e54350f 100644
      }
  }
 diff --git a/crates/winc-app/src/app/editor/find.rs b/crates/winc-app/src/app/editor/find.rs
-index f723164d9..91037ae99 100644
+index b659ee3fb..f1cead51e 100644
 --- a/crates/winc-app/src/app/editor/find.rs
 +++ b/crates/winc-app/src/app/editor/find.rs
-@@ -964,6 +964,7 @@ impl App {
-             PromptKind::VimSearch { .. } | PromptKind::VimCommand => {
+@@ -1030,6 +1030,7 @@ impl App {
+             PromptKind::VimSearch { .. } | PromptKind::VimCommand | PromptKind::VimFilter(_) => {
                  self.vim_prompt_submit(&input);
              }
 +            PromptKind::AiInline { doc } => self.start_inline_ai(doc, &input),
@@ -1738,7 +1738,7 @@ index f723164d9..91037ae99 100644
          self.relayout();
          self.request_redraw();
 diff --git a/crates/winc-app/src/app/git/commit/generate.rs b/crates/winc-app/src/app/git/commit/generate.rs
-index e27ff6134..d1be402dd 100644
+index 1dd8da0b0..f6a3eaec5 100644
 --- a/crates/winc-app/src/app/git/commit/generate.rs
 +++ b/crates/winc-app/src/app/git/commit/generate.rs
 @@ -5,9 +5,8 @@
@@ -1752,7 +1752,7 @@ index e27ff6134..d1be402dd 100644
  use winc_editor::shell::Cancel;
  
  use super::compose::PendingScope;
-@@ -217,7 +216,10 @@ impl App {
+@@ -220,7 +219,10 @@ impl App {
                  // 可能等待用户解锁钥匙串，只在这个后台线程中读取。
                  endpoint.api_key = ai_key::effective(endpoint.api_key.take());
                  let reply = ai::complete(&endpoint, &system, &input, curl, &cancel);
@@ -1764,7 +1764,7 @@ index e27ff6134..d1be402dd 100644
              });
              let _ = sender.send(Outcome::Generated(id, result.map(|r| message_from(&r))));
          });
-@@ -458,23 +460,3 @@ fn message_from(reply: &str) -> String {
+@@ -456,23 +458,3 @@ fn message_from(reply: &str) -> String {
      let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
      lines.join("\n")
  }
@@ -1789,10 +1789,10 @@ index e27ff6134..d1be402dd 100644
 -    (message, certificate)
 -}
 diff --git a/crates/winc-app/src/app/input/actions.rs b/crates/winc-app/src/app/input/actions.rs
-index ee8a5c088..a0dd15618 100644
+index 539e7de64..8212e6329 100644
 --- a/crates/winc-app/src/app/input/actions.rs
 +++ b/crates/winc-app/src/app/input/actions.rs
-@@ -514,6 +514,7 @@ impl App {
+@@ -520,6 +520,7 @@ impl App {
              CompareWithClipboard => self.compare_with_clipboard(),
              CompareWithSaved => self.compare_with_saved(),
              CompareOpenTabs => self.compare_open_tabs(),
@@ -1800,7 +1800,7 @@ index ee8a5c088..a0dd15618 100644
  
              // 日志里 `⌘F` 是提交筛选输入框，不进入分支、标签搜索。
              Find if self.log_find_target() => {
-@@ -828,6 +829,7 @@ impl App {
+@@ -834,6 +835,7 @@ impl App {
              TerminalCopy => self.terminal_copy(false),
              TerminalPaste => self.terminal_paste(),
              NewTerminal => self.new_default_terminal_tab(),
@@ -1809,10 +1809,10 @@ index ee8a5c088..a0dd15618 100644
              NewSshTerminal => self.open_terminal_host_picker(),
              CloseTerminal => self.close_terminal_pane(),
 diff --git a/crates/winc-app/src/app/input/keyboard.rs b/crates/winc-app/src/app/input/keyboard.rs
-index d80547f5a..c4592c866 100644
+index 1c8622c27..0067201ff 100644
 --- a/crates/winc-app/src/app/input/keyboard.rs
 +++ b/crates/winc-app/src/app/input/keyboard.rs
-@@ -593,6 +593,22 @@ impl App {
+@@ -587,6 +587,22 @@ impl App {
          if self.page_key(event.key) {
              return;
          }
@@ -1836,10 +1836,10 @@ index d80547f5a..c4592c866 100644
          if !self.git.panel.docked && self.log_active() {
              self.log_key(event.key);
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index b600ada20..4076b12ec 100644
+index 546ca3845..ec96e5352 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -788,6 +788,7 @@ impl App {
+@@ -797,6 +797,7 @@ impl App {
              | UserEvent::LinkFolderListed
              | UserEvent::WatcherStarted
              | UserEvent::FormatPlanned
@@ -1847,7 +1847,7 @@ index b600ada20..4076b12ec 100644
              | UserEvent::ToolsPlanned
              | UserEvent::FileWorked
              | UserEvent::GitMergeSides
-@@ -1176,6 +1177,7 @@ impl App {
+@@ -1183,6 +1184,7 @@ impl App {
              }
          }
          earliest(&mut wake, self.reading_tick(now));
@@ -1874,10 +1874,10 @@ index 979a65f77..720a14c3a 100644
          if let Some(committed) = self.lsp_rename_state() {
              return Some(Cow::Borrowed(match committed {
 diff --git a/crates/winc-app/src/app/lifecycle/startup.rs b/crates/winc-app/src/app/lifecycle/startup.rs
-index 58b3c678f..da92c4237 100644
+index 720b876dc..6e873cc84 100644
 --- a/crates/winc-app/src/app/lifecycle/startup.rs
 +++ b/crates/winc-app/src/app/lifecycle/startup.rs
-@@ -257,6 +257,7 @@ impl App {
+@@ -258,6 +258,7 @@ impl App {
              setup: Default::default(),
              settings: SettingsState::default(),
              format: FormatState::new(formatter()),
@@ -1886,7 +1886,7 @@ index 58b3c678f..da92c4237 100644
              hex_copy: Default::default(),
              git: {
 diff --git a/crates/winc-app/src/app/terminal.rs b/crates/winc-app/src/app/terminal.rs
-index b6ff93bc6..9970b9806 100644
+index 4a3a8efc2..617d7b312 100644
 --- a/crates/winc-app/src/app/terminal.rs
 +++ b/crates/winc-app/src/app/terminal.rs
 @@ -14,6 +14,7 @@ mod editor;
@@ -1907,7 +1907,7 @@ index b6ff93bc6..9970b9806 100644
      /// `want` 里各标签上次保存最近输出的文件名（恢复现场时），和 `want` 一一对应：建标签时先
      /// 写回其中的输出，沿用文件名；空的或数量不足的部分新起一个。
      want_outputs: Vec<String>,
-@@ -685,6 +689,7 @@ impl App {
+@@ -690,6 +694,7 @@ impl App {
          t.want.clear();
          t.want_names.clear();
          t.want_shells.clear();
@@ -1915,7 +1915,7 @@ index b6ff93bc6..9970b9806 100644
          t.want_outputs.clear();
          t.want_into.clear();
          t.want_editor.clear();
-@@ -850,6 +855,17 @@ impl App {
+@@ -855,6 +860,17 @@ impl App {
  
      /// 在 `cwd` 用 `shell` 新建一个终端标签（`None` 是默认 shell）。
      pub(super) fn new_terminal_tab_with(&mut self, cwd: Vec<u8>, shell: Option<String>) {
@@ -1933,7 +1933,7 @@ index b6ff93bc6..9970b9806 100644
          // 辅助进程退出了：先恢复原有标签，否则新标签会被当作已退出的标签显示。
          if self.terminal.crashed {
              self.restart_terminal_tab();
-@@ -881,6 +897,8 @@ impl App {
+@@ -886,6 +902,8 @@ impl App {
          t.want_editor.push(None);
          t.want_groups.resize(t.want.len(), t.group_at);
          t.want_groups.push(t.group_at);
@@ -1957,7 +1957,7 @@ index 01221f685..f0bf75ad3 100644
                  self.want_outputs.remove(i);
              }
 diff --git a/crates/winc-app/src/app/terminal/helper.rs b/crates/winc-app/src/app/terminal/helper.rs
-index a7051ee4c..0de11ef1f 100644
+index dac6ffd97..42dce51fb 100644
 --- a/crates/winc-app/src/app/terminal/helper.rs
 +++ b/crates/winc-app/src/app/terminal/helper.rs
 @@ -5,9 +5,10 @@ pub(super) mod host_env;
@@ -1981,7 +1981,7 @@ index a7051ee4c..0de11ef1f 100644
              t.want_into.clear();
              t.want_editor.clear();
              t.want_groups = if t.groups.is_empty() {
-@@ -647,6 +649,7 @@ impl App {
+@@ -644,6 +646,7 @@ impl App {
          if let Some((cwd, shell, integration, python)) = spawn.filter(|_| t.error.is_none()) {
              let names = std::mem::take(&mut t.want_names);
              let shells = std::mem::take(&mut t.want_shells);
@@ -1989,7 +1989,7 @@ index a7051ee4c..0de11ef1f 100644
              let intos = std::mem::take(&mut t.want_into);
              let editors = std::mem::take(&mut t.want_editor);
              let columns = std::mem::take(&mut t.want_groups);
-@@ -720,6 +723,8 @@ impl App {
+@@ -717,6 +720,8 @@ impl App {
                  apply_docker(&mut env, host.as_ref(), docker_env);
                  let mut tab = TermTab::new(id, size);
                  tab.set_launch_target(host, open_host.as_ref(), &launch);
@@ -2020,13 +2020,13 @@ index 1a6460bd6..6b54bb36e 100644
  }
  
 diff --git a/crates/winc-app/src/view/overlays.rs b/crates/winc-app/src/view/overlays.rs
-index 6d5d7c947..73504a359 100644
+index df4479893..651a8dcb1 100644
 --- a/crates/winc-app/src/view/overlays.rs
 +++ b/crates/winc-app/src/view/overlays.rs
 @@ -76,6 +76,11 @@ pub(super) fn draw_goto(app: &mut App, frame: &mut Frame<'_>) {
-             crate::app::PromptKind::VimSearch { .. } | crate::app::PromptKind::VimCommand => {
-                 ("", "", String::new())
-             }
+             crate::app::PromptKind::VimSearch { .. }
+             | crate::app::PromptKind::VimCommand
+             | crate::app::PromptKind::VimFilter(_) => ("", "", String::new()),
 +            crate::app::PromptKind::AiInline { .. } => (
 +                t!("ai-inline-prompt-title"),
 +                t!("ai-inline-prompt-placeholder"),
@@ -2477,7 +2477,7 @@ index 000000000..40c8ce8e3
 +
 +ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/en-US/commands.ftl b/crates/winc-i18n/locales/en-US/commands.ftl
-index bdb62d133..4f982a3d5 100644
+index b0768565f..928dfb3e7 100644
 --- a/crates/winc-i18n/locales/en-US/commands.ftl
 +++ b/crates/winc-i18n/locales/en-US/commands.ftl
 @@ -234,6 +234,7 @@ cmd-fix = Fix Problems
@@ -2552,7 +2552,7 @@ index 000000000..eb5634fed
 +
 +ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/zh-CN/commands.ftl b/crates/winc-i18n/locales/zh-CN/commands.ftl
-index 6fcb38406..6a7b8515d 100644
+index 53e705b88..cf823d650 100644
 --- a/crates/winc-i18n/locales/zh-CN/commands.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/commands.ftl
 @@ -234,6 +234,7 @@ cmd-fix = 修复问题

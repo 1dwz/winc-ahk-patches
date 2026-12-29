@@ -1,7 +1,7 @@
-From e5ff8ee8a6aa45972d3d5c55d1faf3c41bea2a38 Mon Sep 17 00:00:00 2001
+From c6c1d9b6c7ad70e8d8806d2ec4c6ea3d147631bd Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
-Subject: [PATCH 02/28] feat(lsp): add AutoHotkey v2 language server support
+Subject: [PATCH 02/29] feat(lsp): add AutoHotkey v2 language server support
 
 Resolves thqby's vscode-autohotkey2-lsp (a Node.js server) from the Winc config directory or the VS Code extension folders and runs it with the node on PATH, giving completion and diagnostics for AutoHotkey documents.
 ---
@@ -19,10 +19,10 @@ Resolves thqby's vscode-autohotkey2-lsp (a Node.js server) from the Winc config 
  create mode 100644 crates/winc-editor/src/tools/shell/lsp/autohotkey.rs
 
 diff --git a/crates/winc-app/src/app/plugins/contributions.rs b/crates/winc-app/src/app/plugins/contributions.rs
-index 96ee27a8b..0dc8d88e3 100644
+index dfcde5e6c..af7e285c0 100644
 --- a/crates/winc-app/src/app/plugins/contributions.rs
 +++ b/crates/winc-app/src/app/plugins/contributions.rs
-@@ -715,6 +715,7 @@ impl Contributions {
+@@ -719,6 +719,7 @@ impl Contributions {
                  &mut notes[index],
              );
          }
@@ -61,7 +61,7 @@ index 8bbc6f81a..610fcede6 100644
  }
  
 diff --git a/crates/winc-config/src/plugin.rs b/crates/winc-config/src/plugin.rs
-index bd38ad05c..96aab4d7f 100644
+index 33977b75a..a571287e0 100644
 --- a/crates/winc-config/src/plugin.rs
 +++ b/crates/winc-config/src/plugin.rs
 @@ -83,8 +83,8 @@ pub use requires::{

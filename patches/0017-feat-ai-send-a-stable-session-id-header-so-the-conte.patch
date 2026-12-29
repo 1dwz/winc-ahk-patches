@@ -1,7 +1,7 @@
-From a2e66d189912108ecec4f9b8e7ab93992bc49d69 Mon Sep 17 00:00:00 2001
+From 864ca8058f5398a3142ad16b0ae2244e598cdb64 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 16:18:36 +0800
-Subject: [PATCH 17/28] feat(ai): send a stable session-id header so the
+Subject: [PATCH 17/29] feat(ai): send a stable session-id header so the
  context cache can hit
 
 ---
@@ -54,10 +54,10 @@ index fc6c20bb1..f1f89e48c 100644
              let _ = sender.send(Outcome::Inline(id, result));
          });
 diff --git a/crates/winc-app/src/app/git/commit/generate.rs b/crates/winc-app/src/app/git/commit/generate.rs
-index d1be402dd..c6b1910dc 100644
+index f6a3eaec5..486622bbf 100644
 --- a/crates/winc-app/src/app/git/commit/generate.rs
 +++ b/crates/winc-app/src/app/git/commit/generate.rs
-@@ -215,7 +215,9 @@ impl App {
+@@ -218,7 +218,9 @@ impl App {
                  curl.args(["--user-agent", &format!("Winc/{}", winc_version::VERSION)]);
                  // 可能等待用户解锁钥匙串，只在这个后台线程中读取。
                  endpoint.api_key = ai_key::effective(endpoint.api_key.take());

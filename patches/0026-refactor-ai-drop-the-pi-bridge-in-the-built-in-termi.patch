@@ -1,7 +1,7 @@
-From 08ced97a508ab3caf8d991c7529d7ca14a83524a Mon Sep 17 00:00:00 2001
+From c2a3669083ad22dbc76da2dc08b5ec1d68186d09 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:27:47 +0800
-Subject: [PATCH 26/28] refactor(ai): drop the pi bridge in the built-in
+Subject: [PATCH 26/29] refactor(ai): drop the pi bridge in the built-in
  terminal
 
 Inline AI editing (Ctrl+I) stays: the diff tab, Enter/Esc confirmation, #Include context and the session-id header are untouched. The terminal-side bridge (WINC_AI_DIR/context.json, proposal and result files, the Open AI Terminal command, the environment passthrough in winc-pty) is removed.
@@ -1059,10 +1059,10 @@ index 801354177..2df77c901 100644
  /// 发给模型的上下文统一是 LF。
  #[test]
 diff --git a/crates/winc-app/src/app/input/actions.rs b/crates/winc-app/src/app/input/actions.rs
-index a0dd15618..5d90fd794 100644
+index 8212e6329..b93523acc 100644
 --- a/crates/winc-app/src/app/input/actions.rs
 +++ b/crates/winc-app/src/app/input/actions.rs
-@@ -829,7 +829,6 @@ impl App {
+@@ -835,7 +835,6 @@ impl App {
              TerminalCopy => self.terminal_copy(false),
              TerminalPaste => self.terminal_paste(),
              NewTerminal => self.new_default_terminal_tab(),
@@ -1071,10 +1071,10 @@ index a0dd15618..5d90fd794 100644
              NewSshTerminal => self.open_terminal_host_picker(),
              CloseTerminal => self.close_terminal_pane(),
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 4076b12ec..5cbed7d43 100644
+index ec96e5352..e81c2b9ed 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -1177,7 +1177,7 @@ impl App {
+@@ -1184,7 +1184,7 @@ impl App {
              }
          }
          earliest(&mut wake, self.reading_tick(now));
@@ -1084,10 +1084,10 @@ index 4076b12ec..5cbed7d43 100644
          earliest(&mut wake, self.auto_save_tick(now));
          let copying = self.copy_tick(now);
 diff --git a/crates/winc-app/src/app/terminal.rs b/crates/winc-app/src/app/terminal.rs
-index 982432b74..9970b9806 100644
+index 7ae371f88..617d7b312 100644
 --- a/crates/winc-app/src/app/terminal.rs
 +++ b/crates/winc-app/src/app/terminal.rs
-@@ -853,11 +853,9 @@ impl App {
+@@ -858,11 +858,9 @@ impl App {
          self.new_terminal_tab_with(cwd, None);
      }
  
@@ -1102,7 +1102,7 @@ index 982432b74..9970b9806 100644
  
      /// 在 `cwd` 用 `shell` 新建一个终端标签，启动时带上额外的环境变量 `env`（`None` 的 shell 是
 diff --git a/crates/winc-config/src/plugin.rs b/crates/winc-config/src/plugin.rs
-index 96aab4d7f..838fa07da 100644
+index a571287e0..01bb15781 100644
 --- a/crates/winc-config/src/plugin.rs
 +++ b/crates/winc-config/src/plugin.rs
 @@ -83,8 +83,8 @@ pub use requires::{
@@ -1150,7 +1150,7 @@ index d3d765598..165bd76f7 100644
 -
 -ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/en-US/commands.ftl b/crates/winc-i18n/locales/en-US/commands.ftl
-index 4f982a3d5..61c6d7058 100644
+index 928dfb3e7..ccdd13411 100644
 --- a/crates/winc-i18n/locales/en-US/commands.ftl
 +++ b/crates/winc-i18n/locales/en-US/commands.ftl
 @@ -371,7 +371,6 @@ cmd-clear-terminal = Terminal: Clear
@@ -1195,7 +1195,7 @@ index 803fa9a23..c272a8b70 100644
 -
 -ai-terminal-title = AI (pi)
 diff --git a/crates/winc-i18n/locales/zh-CN/commands.ftl b/crates/winc-i18n/locales/zh-CN/commands.ftl
-index 6a7b8515d..682b62331 100644
+index cf823d650..8944b2bef 100644
 --- a/crates/winc-i18n/locales/zh-CN/commands.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/commands.ftl
 @@ -371,7 +371,6 @@ cmd-clear-terminal = 终端：清除

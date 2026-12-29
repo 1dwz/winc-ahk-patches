@@ -1,7 +1,7 @@
-From e592e2f5b541a27d9706ea2aeb94b3c136c487a4 Mon Sep 17 00:00:00 2001
+From 8b6694267c17e223b0f2ac6cad270091a5e7daa2 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 01:00:19 +0800
-Subject: [PATCH 24/28] docs: say what the branch tree is now
+Subject: [PATCH 24/29] docs: say what the branch tree is now
 
 ---
  FORK.md | 4 ++--
