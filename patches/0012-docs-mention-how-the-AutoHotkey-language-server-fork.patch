@@ -1,4 +1,4 @@
-From 4af652229fb662792d839d46301c62f2a8a30020 Mon Sep 17 00:00:00 2001
+From c18b3c7ae727b607bda9c02c50c9fa07998dd3f7 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 01:26:43 +0800
 Subject: [PATCH 12/30] docs: mention how the AutoHotkey language-server fork

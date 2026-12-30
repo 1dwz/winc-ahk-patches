@@ -1,4 +1,4 @@
-From af4938db76c7d4fc137709a47a5ad204adcfc686 Mon Sep 17 00:00:00 2001
+From 73bb569213960781edace375c05b9d9d0992e333 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 01:01:45 +0800
 Subject: [PATCH 25/30] style: cargo fmt
@@ -8,10 +8,10 @@ Subject: [PATCH 25/30] style: cargo fmt
  1 file changed, 1 deletion(-)
 
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index a408d5b17..eb3d18d27 100644
+index 0329c94c1..4d27fa803 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
-@@ -583,7 +583,6 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
+@@ -588,7 +588,6 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
      // 使图标区与左侧文字区之间的 pill 间距同样为 `ITEM_GAP`。
      right -= CRUMB_PAD;
  

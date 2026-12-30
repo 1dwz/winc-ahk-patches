@@ -1,4 +1,4 @@
-From cf1171481dd8ce575e26ed1433d600e5323e0b84 Mon Sep 17 00:00:00 2001
+From 6c0feb17eba38576f0961349ebe51189b2502ab3 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:39:24 +0800
 Subject: [PATCH 27/30] build: run the syntax checks in a parallel job and drop

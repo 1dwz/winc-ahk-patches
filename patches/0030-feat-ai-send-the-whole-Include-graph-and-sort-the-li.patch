@@ -1,4 +1,4 @@
-From 70ddf6102a8f1b6134e7461cb7ca57fdd9ac32b6 Mon Sep 17 00:00:00 2001
+From 2570542731e14b71902e24ecc6700dc716646b3e Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 30 Dec 2026 03:43:50 +0800
 Subject: [PATCH 30/30] feat(ai): send the whole #Include graph and sort the

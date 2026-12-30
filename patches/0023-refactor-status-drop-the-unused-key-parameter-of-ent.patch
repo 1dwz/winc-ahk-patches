@@ -1,4 +1,4 @@
-From c67567ee021f9ebd4641007633b7888ba589efab Mon Sep 17 00:00:00 2001
+From f55ab3de0dd5587400f23f35e7db5e3ddef25dd1 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 00:58:13 +0800
 Subject: [PATCH 23/30] refactor(status): drop the unused key parameter of
@@ -9,7 +9,7 @@ Subject: [PATCH 23/30] refactor(status): drop the unused key parameter of
  1 file changed, 2 insertions(+), 3 deletions(-)
 
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index 69cd9e93e..a408d5b17 100644
+index e6e5a8a6a..0329c94c1 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
 @@ -87,7 +87,7 @@ fn group_reserve(

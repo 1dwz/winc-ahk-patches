@@ -1,4 +1,4 @@
-From eb58ef032103633d6cf9c92ef6ec7f594594a5eb Mon Sep 17 00:00:00 2001
+From dbed30c48cae5d75c1d0fcc8ce18c718fa3aee5a Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:47:52 +0800
 Subject: [PATCH 10/30] feat(lsp): build the AutoHotkey language server from

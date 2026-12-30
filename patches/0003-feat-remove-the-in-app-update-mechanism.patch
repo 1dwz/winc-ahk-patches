@@ -1,4 +1,4 @@
-From 3f9a962c2bdb8e95827b77daea733579bc41738b Mon Sep 17 00:00:00 2001
+From a0ee4c8286da46f2208db981bf3328d3a01cfa01 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
 Subject: [PATCH 03/30] feat: remove the in-app update mechanism
@@ -19,20 +19,20 @@ Drops the automatic update check, download and install (including the Sparkle pa
  crates/winc-app/src/icons.rs                  |  24 -
  crates/winc-app/src/lib.rs                    |  12 +-
  crates/winc-app/src/macos.rs                  |   2 -
- crates/winc-app/src/macos/updates.rs          | 610 ------------------
+ crates/winc-app/src/macos/updates.rs          | 670 ------------------
  crates/winc-app/src/relaunch.rs               |  21 +-
  crates/winc-app/src/release_notes.rs          |   9 -
  .../winc-app/src/shell_integration/windows.rs |  15 +-
- crates/winc-app/src/updates.rs                | 601 -----------------
+ crates/winc-app/src/updates.rs                | 601 ----------------
  crates/winc-app/src/updates/appimage.rs       | 101 ---
- crates/winc-app/src/updates/installer.rs      | 223 -------
- .../winc-app/src/updates/installer/tests.rs   | 113 ----
- .../winc-app/src/updates/installer/update.ps1 | 144 -----
+ crates/winc-app/src/updates/installer.rs      | 223 ------
+ .../winc-app/src/updates/installer/tests.rs   | 113 ---
+ .../winc-app/src/updates/installer/update.ps1 | 144 ----
  crates/winc-app/src/updates/tests.rs          | 248 -------
  crates/winc-app/src/view/settings.rs          |  80 +--
  crates/winc-app/src/view/status.rs            | 172 +----
  crates/winc-app/src/view/workspace/panel.rs   |   4 -
- crates/winc-app/src/winc.rs                   |  37 --
+ crates/winc-app/src/winc.rs                   |  37 -
  crates/winc-app/src/winc/events.rs            |  49 --
  crates/winc-app/src/winc/quit.rs              |   5 +-
  crates/winc-config/src/config.rs              |   4 -
@@ -42,12 +42,12 @@ Drops the automatic update check, download and install (including the Sparkle pa
  crates/winc-i18n/locales/zh-CN/settings.ftl   |  26 -
  crates/winc-i18n/locales/zh-CN/workspace.ftl  |   5 -
  crates/winc-layout/src/settings.rs            |   4 -
- crates/winc-layout/src/settings/controls.rs   |  11 +-
+ crates/winc-layout/src/settings/controls.rs   |   9 +-
  .../winc-layout/src/settings/descriptions.rs  |   3 -
  crates/winc-layout/src/settings/names.rs      |   5 +-
  crates/winc-layout/src/settings/pages.rs      |   6 +-
  .../src/settings/pages/sections.rs            |   4 -
- 42 files changed, 60 insertions(+), 2724 deletions(-)
+ 42 files changed, 59 insertions(+), 2783 deletions(-)
  delete mode 100644 crates/winc-app/src/macos/updates.rs
  delete mode 100644 crates/winc-app/src/updates.rs
  delete mode 100644 crates/winc-app/src/updates/appimage.rs
@@ -57,7 +57,7 @@ Drops the automatic update check, download and install (including the Sparkle pa
  delete mode 100644 crates/winc-app/src/updates/tests.rs
 
 diff --git a/crates/winc-app/src/app.rs b/crates/winc-app/src/app.rs
-index 8888f3237..10dcd03ef 100644
+index 9d8b76995..2c4e3600e 100644
 --- a/crates/winc-app/src/app.rs
 +++ b/crates/winc-app/src/app.rs
 @@ -91,7 +91,6 @@ pub(crate) use lifecycle::wallpaper::Layer as WallpaperLayer;
@@ -85,10 +85,10 @@ index 8888f3237..10dcd03ef 100644
      /// 变化后读到了当前的外观。门户通知全部窗口，Windows 只通知收到消息的窗口。
      #[cfg_attr(
 diff --git a/crates/winc-app/src/app/lifecycle/closing.rs b/crates/winc-app/src/app/lifecycle/closing.rs
-index 92f0992d2..576de0d6b 100644
+index 87fee0fbc..3b6f3874d 100644
 --- a/crates/winc-app/src/app/lifecycle/closing.rs
 +++ b/crates/winc-app/src/app/lifecycle/closing.rs
-@@ -141,20 +141,13 @@ impl App {
+@@ -149,20 +149,13 @@ impl App {
      }
  
      /// 重新启动 Winc：要求退出后再次启动（见 [`crate::relaunch`]），之后与退出相同，未保存的
@@ -110,7 +110,7 @@ index 92f0992d2..576de0d6b 100644
          self.request_quit();
      }
  
-@@ -1407,10 +1400,7 @@ pub struct Closing {
+@@ -1481,10 +1474,7 @@ pub struct Closing {
      keep: Vec<DocumentId>,
  }
  
@@ -123,10 +123,10 @@ index 92f0992d2..576de0d6b 100644
 -    crate::updates::cancel_restart();
  }
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 06337af4e..546ca3845 100644
+index 11ba2f1ab..317b1d084 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -943,9 +943,6 @@ impl App {
+@@ -1018,9 +1018,6 @@ impl App {
              }
              UserEvent::Opened(_)
              | UserEvent::NewWindow
@@ -137,7 +137,7 @@ index 06337af4e..546ca3845 100644
              | UserEvent::WindowControlsChanged(_)
              | UserEvent::ThemesLoaded(..)
 diff --git a/crates/winc-app/src/app/lifecycle/startup.rs b/crates/winc-app/src/app/lifecycle/startup.rs
-index 5d31da948..720b876dc 100644
+index d5baff9da..6bb25e297 100644
 --- a/crates/winc-app/src/app/lifecycle/startup.rs
 +++ b/crates/winc-app/src/app/lifecycle/startup.rs
 @@ -322,33 +322,10 @@ impl App {
@@ -214,10 +214,10 @@ index 86af0e36e..802804bf5 100644
      let (_, base) = channels.split_whitespace().next()?.split_once('=')?;
      let base = base.trim_end_matches('/');
 diff --git a/crates/winc-app/src/app/settings.rs b/crates/winc-app/src/app/settings.rs
-index 7ea0b54d8..268662953 100644
+index fc8981515..7b15738ed 100644
 --- a/crates/winc-app/src/app/settings.rs
 +++ b/crates/winc-app/src/app/settings.rs
-@@ -665,8 +665,7 @@ impl App {
+@@ -668,8 +668,7 @@ impl App {
                  let area = self.settings_value_area(&layout, setting)?;
                  area.contains(x, y).then_some(part)
              }
@@ -489,7 +489,7 @@ index a2b017249..2112b333c 100644
  pub fn spin_turn() -> f32 {
      static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 diff --git a/crates/winc-app/src/lib.rs b/crates/winc-app/src/lib.rs
-index 8ed02d8d6..30f46ac96 100644
+index 6a71ef844..8b240c0a3 100644
 --- a/crates/winc-app/src/lib.rs
 +++ b/crates/winc-app/src/lib.rs
 @@ -40,8 +40,6 @@ mod system;
@@ -501,7 +501,7 @@ index 8ed02d8d6..30f46ac96 100644
  mod view;
  #[cfg(all(unix, not(target_os = "macos")))]
  mod wayland;
-@@ -547,14 +545,8 @@ pub fn run() {
+@@ -564,14 +562,8 @@ pub fn run() {
      if failed {
          exit_after_cleanup(1);
      }
@@ -519,7 +519,7 @@ index 8ed02d8d6..30f46ac96 100644
      if winc_preview::pdf::windows_pdf_used() {
          exit_after_cleanup(0);
 diff --git a/crates/winc-app/src/macos.rs b/crates/winc-app/src/macos.rs
-index accad5300..984e4aa04 100644
+index 7e07b87f4..42e769e81 100644
 --- a/crates/winc-app/src/macos.rs
 +++ b/crates/winc-app/src/macos.rs
 @@ -21,7 +21,6 @@ pub mod install;
@@ -530,7 +530,7 @@ index accad5300..984e4aa04 100644
  mod window;
  mod window_menu;
  
-@@ -54,7 +53,6 @@ pub use recent_documents::sync_recent_documents;
+@@ -54,7 +53,6 @@ pub use recent_documents::{apply_recent_documents, sync_recent_documents};
  pub use text_input::{
      InputContext, hook_text_input, show_definition, system_word_at, with_inserted_text,
  };
@@ -540,18 +540,19 @@ index accad5300..984e4aa04 100644
      preferred_language, reduce_motion, show_without_focus, sync_apple_languages,
 diff --git a/crates/winc-app/src/macos/updates.rs b/crates/winc-app/src/macos/updates.rs
 deleted file mode 100644
-index fb028ec92..000000000
+index 73b62af81..000000000
 --- a/crates/winc-app/src/macos/updates.rs
 +++ /dev/null
-@@ -1,610 +0,0 @@
+@@ -1,670 +0,0 @@
 -//! 应用内更新：运行时加载应用包里的 Sparkle，检查更新交给它，由它显示更新窗口、下载和替换应用。
 -//!
 -//! 主程序不链接 Sparkle：从 `Contents/Frameworks/Sparkle.framework` 加载；没有框架（例如
 -//! `cargo run`）、`Info.plist` 里没有更新通道（`WincUpdateFeeds`）时不启用。检查由应用自己安排
 -//! （启动后 [`FIRST_CHECK`] 秒、之后每 [`CHECK_INTERVAL`] 秒）；后台检查找到新版本时不显示窗口，
--//! 由 `found` 在状态栏上提示。
+-//! 由 `found` 在状态栏上提示。菜单和定时器不依赖 Sparkle，首次真正检查时才加载框架。
 -
 -use std::cell::RefCell;
+-use std::path::Path;
 -use std::sync::{Arc, Mutex};
 -
 -use block2::RcBlock;
@@ -571,20 +572,72 @@ index fb028ec92..000000000
 -/// 请求一个通道的 appcast 的等待上限（秒）；超时的通道按没有回应处理。
 -const FEED_TIMEOUT: f64 = 15.0;
 -
+-/// 首次需要 Sparkle 检查时才创建，后续检查复用。
+-struct Sparkle {
+-    controller: Retained<AnyObject>,
+-    /// 控制器只弱引用更新器和用户界面的委托，必须一同保留。
+-    _delegate: Retained<AnyObject>,
+-}
+-
 -/// 启用后的更新器。
 -struct Updater {
--    /// `SPUStandardUpdaterController`。
--    controller: Retained<AnyObject>,
--    /// 既是更新器又是用户界面的委托；Sparkle 只是弱引用它，因此由本结构持有。
+-    /// 菜单、定时器和通道响应的接收者，独立于 Sparkle 的委托。
 -    delegate: Retained<AnyObject>,
+-    sparkle: Option<Sparkle>,
 -    /// 各通道的 appcast 地址，顺序同 `Info.plist`。
 -    feeds: Vec<String>,
 -    /// 上一次比出来的通道；还没比过时用第一个。
 -    feed: Option<String>,
--    /// 正在同时请求各通道。
--    racing: bool,
--    /// 比完以后由用户发起检查（显示更新窗口）；否则在后台检查。
--    user: bool,
+-    /// 同时请求各通道期间为 Some。手动检查可以接手尚未完成的后台检查。
+-    pending: Option<Check>,
+-}
+-
+-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-enum Check {
+-    Background,
+-    Manual,
+-}
+-
+-impl Updater {
+-    #[allow(
+-        clippy::disallowed_methods,
+-        reason = "框架仅来自本机应用包的 NSBundle 路径"
+-    )]
+-    fn prepare(feeds: Vec<String>, framework: &Path) -> Option<Self> {
+-        if feeds.is_empty() || !framework.join("Sparkle").is_file() {
+-            return None;
+-        }
+-        Some(Self {
+-            delegate: update_target()?,
+-            sparkle: None,
+-            feeds,
+-            feed: None,
+-            pending: None,
+-        })
+-    }
+-
+-    /// 返回是否需要发起一轮新的通道请求。
+-    fn request(&mut self, user: bool) -> bool {
+-        let idle = self.pending.is_none();
+-        if user {
+-            self.pending = Some(Check::Manual);
+-        } else if idle {
+-            self.pending = Some(Check::Background);
+-        }
+-        idle
+-    }
+-
+-    /// 后台没有收到有效回应时保留上次通道，不必为失败的请求加载框架。
+-    /// 手动检查仍交给 Sparkle，让用户看到检查结果。
+-    fn finish(&mut self, feed: Option<String>) -> Option<Check> {
+-        let check = self.pending.take()?;
+-        if let Some(feed) = feed {
+-            self.feed = Some(feed);
+-        } else if check == Check::Background {
+-            return None;
+-        }
+-        Some(check)
+-    }
 -}
 -
 -/// 应用交给更新器的回调。
@@ -613,40 +666,17 @@ index fb028ec92..000000000
 -    if available() {
 -        return true;
 -    }
--    let Some(feeds) = feeds().filter(|f| !f.is_empty()) else {
+-    let Some(updater) =
+-        feeds().and_then(|feeds| Updater::prepare(feeds, Path::new(&framework_path()?)))
+-    else {
 -        return false;
 -    };
--    if !load_framework() {
--        return false;
--    }
--    let Some(class) = delegate_class() else {
--        return false;
--    };
--    let Some(controller_class) = AnyClass::get(c"SPUStandardUpdaterController") else {
--        return false;
--    };
--    // SAFETY: 都是公开 API，在主线程调用。`new` 返回 +1 的委托，交给 `Retained`；控制器
--    // `alloc` + `initWithStartingUpdater:…` 返回 +1 的对象，同样交给 `Retained`。控制器只弱引用
--    // 委托，委托由 `Updater` 持有到进程结束。`performSelector:…afterDelay:` 和
--    // `scheduledTimerWithTimeInterval:…` 由运行循环持有委托，计时器重复触发、不需要另外保存。
--    let (controller, delegate) = unsafe {
--        let delegate: *mut AnyObject = msg_send![class, new];
--        let Some(delegate) = Retained::from_raw(delegate) else {
--            return false;
--        };
--        let controller: *mut AnyObject = msg_send![controller_class, alloc];
--        let controller: *mut AnyObject = msg_send![
--            controller,
--            initWithStartingUpdater: Bool::YES,
--            updaterDelegate: &*delegate,
--            userDriverDelegate: &*delegate
--        ];
--        let Some(controller) = Retained::from_raw(controller) else {
--            return false;
--        };
+-    let delegate = &*updater.delegate;
+-    // SAFETY: 主线程上用公开 API 注册定时器。接收者由 Updater 持有至进程结束。
+-    unsafe {
 -        let nil: *mut AnyObject = std::ptr::null_mut();
 -        let () = msg_send![
--            &*delegate,
+-            delegate,
 -            performSelector: sel!(wincTick:),
 -            withObject: nil,
 -            afterDelay: FIRST_CHECK
@@ -654,27 +684,19 @@ index fb028ec92..000000000
 -        let _: *mut AnyObject = msg_send![
 -            class!(NSTimer),
 -            scheduledTimerWithTimeInterval: CHECK_INTERVAL,
--            target: &*delegate,
+-            target: delegate,
 -            selector: sel!(wincTick:),
 -            userInfo: nil,
 -            repeats: Bool::YES
 -        ];
--        (controller, delegate)
--    };
--    add_menu_item(&delegate);
+-    }
+-    add_menu_item(delegate);
 -    HOOKS.set(Some(Hooks {
 -        found: Box::new(found),
 -        state: Box::new(state),
 -        tick: Box::new(tick),
 -    }));
--    UPDATER.set(Some(Updater {
--        controller,
--        delegate,
--        feeds,
--        feed: None,
--        racing: false,
--        user: false,
--    }));
+-    UPDATER.set(Some(updater));
 -    report(UpdateState::Idle);
 -    true
 -}
@@ -691,11 +713,9 @@ index fb028ec92..000000000
 -pub fn check(user: bool) {
 -    let start = UPDATER.with_borrow_mut(|updater| {
 -        let updater = updater.as_mut()?;
--        updater.user |= user;
--        if updater.racing {
+-        if !updater.request(user) {
 -            return None;
 -        }
--        updater.racing = true;
 -        let delegate = Retained::as_ptr(&updater.delegate) as usize;
 -        Some((updater.feeds.clone(), delegate))
 -    });
@@ -860,33 +880,83 @@ index fb028ec92..000000000
 -    }
 -}
 -
--/// 加载应用包里的 `Sparkle.framework`，返回是否加载了。
--fn load_framework() -> bool {
--    // SAFETY: `NSBundle` 的公开 API，在主线程调用；取出的路径字符串由主程序包持有，拷贝后不再
--    // 使用。`load` 加载框架里的类，重复调用时直接返回。
+-/// 注册菜单和计时器时只确认包里有框架，不加载它。
+-fn framework_path() -> Option<String> {
+-    // SAFETY: 在主线程调用 NSBundle 的公开 API，立即拷贝返回的路径。
 -    unsafe {
 -        let main: *mut AnyObject = msg_send![class!(NSBundle), mainBundle];
--        let Some(main) = main.as_ref() else {
--            return false;
--        };
--        let frameworks: *mut AnyObject = msg_send![main, privateFrameworksPath];
--        let Some(frameworks) = frameworks.as_ref().and_then(|p| rust_string(p)) else {
--            return false;
--        };
--        let Some(path) = ns_string(&format!("{frameworks}/Sparkle.framework")) else {
--            return false;
--        };
--        let bundle: *mut AnyObject = msg_send![class!(NSBundle), bundleWithPath: &*path];
--        let Some(bundle) = bundle.as_ref() else {
--            return false;
--        };
--        let loaded: Bool = msg_send![bundle, load];
--        loaded.as_bool()
+-        let frameworks: *mut AnyObject = msg_send![main.as_ref()?, privateFrameworksPath];
+-        Some(format!(
+-            "{}/Sparkle.framework",
+-            rust_string(frameworks.as_ref()?)?
+-        ))
 -    }
 -}
 -
--/// 委托类 `WincUpdateDelegate`：给 Sparkle 选通道、接管后台检查找到新版本时的提示，以及
--/// 本模块自己的定时检查（`wincTick:`）和比通道的结果（`wincRaced:`）。
+-fn load_sparkle() -> Option<Sparkle> {
+-    let path = ns_string(&framework_path()?)?;
+-    // SAFETY: 在主线程用 NSBundle 加载包内的框架。协议和类只有在加载成功后才可用。
+-    unsafe {
+-        let bundle: *mut AnyObject = msg_send![class!(NSBundle), bundleWithPath: &*path];
+-        let loaded: Bool = msg_send![bundle.as_ref()?, load];
+-        if !loaded.as_bool() {
+-            return None;
+-        }
+-    }
+-    let class = delegate_class()?;
+-    let controller_class = AnyClass::get(c"SPUStandardUpdaterController")?;
+-    // SAFETY: 在主线程使用 Sparkle 的公开初始化方法。new 和 alloc/init 返回 +1 的对象，
+-    // 控制器和它弱引用的委托由 Sparkle 一起持有。
+-    unsafe {
+-        let delegate: *mut AnyObject = msg_send![class, new];
+-        let delegate = Retained::from_raw(delegate)?;
+-        let controller: *mut AnyObject = msg_send![controller_class, alloc];
+-        let controller: *mut AnyObject = msg_send![
+-            controller,
+-            initWithStartingUpdater: Bool::YES,
+-            updaterDelegate: &*delegate,
+-            userDriverDelegate: &*delegate
+-        ];
+-        Some(Sparkle {
+-            controller: Retained::from_raw(controller)?,
+-            _delegate: delegate,
+-        })
+-    }
+-}
+-
+-/// 初始化期间 Sparkle 可同步回调 `feed_url`，不能持有 `UPDATER` 的借用。
+-fn controller() -> Option<Retained<AnyObject>> {
+-    if let Some(controller) =
+-        UPDATER.with_borrow(|u| Some(u.as_ref()?.sparkle.as_ref()?.controller.clone()))
+-    {
+-        return Some(controller);
+-    }
+-    let sparkle = load_sparkle()?;
+-    UPDATER.with_borrow_mut(|u| {
+-        let loaded = u.as_mut()?.sparkle.get_or_insert(sparkle);
+-        Some(loaded.controller.clone())
+-    })
+-}
+-
+-fn update_target() -> Option<Retained<AnyObject>> {
+-    let class = if let Some(class) = AnyClass::get(c"WincUpdateTarget") {
+-        class
+-    } else {
+-        let mut builder = ClassBuilder::new(c"WincUpdateTarget", class!(NSObject))?;
+-        type Action = extern "C-unwind" fn(*mut AnyObject, Sel, *mut AnyObject);
+-        // SAFETY: 三个选择子均接收一个对象参数，无返回值，在注册前添加。
+-        unsafe {
+-            builder.add_method(sel!(wincTick:), tick as Action);
+-            builder.add_method(sel!(wincCheck:), check_from_menu as Action);
+-            builder.add_method(sel!(wincRaced:), raced as Action);
+-        }
+-        builder.register()
+-    };
+-    // SAFETY: NSObject 子类的 new 返回 +1 的对象，由更新器持有。
+-    unsafe { Retained::from_raw(msg_send![class, new]) }
+-}
+-
+-/// 委托类 `WincUpdateDelegate`：给 Sparkle 选通道，接管后台检查找到新版本时的提示。
 -///
 -/// Sparkle 的协议在框架加载以后才有，因此加载以后再注册；注册失败时返回 `None`。
 -fn delegate_class() -> Option<&'static AnyClass> {
@@ -934,9 +1004,6 @@ index fb028ec92..000000000
 -        builder.add_method(sel!(updater:didFindValidUpdate:), found_update as Two);
 -        builder.add_method(sel!(updaterDidNotFindUpdate:), no_update as One);
 -        builder.add_method(sel!(updater:didAbortWithError:), aborted as Two);
--        builder.add_method(sel!(wincTick:), tick as One);
--        builder.add_method(sel!(wincCheck:), check_from_menu as One);
--        builder.add_method(sel!(wincRaced:), raced as One);
 -    }
 -    Some(builder.register())
 -}
@@ -1106,29 +1173,22 @@ index fb028ec92..000000000
 -extern "C-unwind" fn raced(_this: *mut AnyObject, _cmd: Sel, feed: *mut AnyObject) {
 -    // SAFETY: `feed` 为空或是送达期间有效的 NSString。
 -    let feed = unsafe { feed.as_ref().and_then(|f| rust_string(f)) };
--    let next = UPDATER.with_borrow_mut(|updater| {
--        let updater = updater.as_mut()?;
--        updater.racing = false;
--        if feed.is_some() {
--            updater.feed.clone_from(&feed);
--        }
--        let user = std::mem::take(&mut updater.user);
--        Some((updater.controller.clone(), user))
--    });
--    let Some((controller, user)) = next else {
+-    let check = UPDATER.with_borrow_mut(|u| u.as_mut()?.finish(feed));
+-    let Some(check) = check else {
+-        report(UpdateState::Failed(None));
 -        return;
 -    };
--    // 后台检查时各通道都没回应：就此作罢，记为失败。
--    if !user && feed.is_none() {
+-    let Some(controller) = controller() else {
 -        report(UpdateState::Failed(None));
--    }
+-        return;
+-    };
 -    // 不在借用 `UPDATER` 时调用 Sparkle：它会同步回调 `feedURLStringForUpdater:`。
 -    // SAFETY: `controller` 是有效的 `SPUStandardUpdaterController`，在主线程调用它的公开方法。
 -    unsafe {
--        if user {
+-        if check == Check::Manual {
 -            let nil: *mut AnyObject = std::ptr::null_mut();
 -            let () = msg_send![&*controller, checkForUpdates: nil];
--        } else if feed.is_some() {
+-        } else {
 -            let updater: *mut AnyObject = msg_send![&*controller, updater];
 -            if let Some(updater) = updater.as_ref() {
 -                let () = msg_send![updater, checkForUpdatesInBackground];
@@ -2714,10 +2774,10 @@ index 87099a184..000000000
 -    );
 -}
 diff --git a/crates/winc-app/src/view/settings.rs b/crates/winc-app/src/view/settings.rs
-index ea8d10c49..28b129242 100644
+index 9f9504cd3..1d5bd80b4 100644
 --- a/crates/winc-app/src/view/settings.rs
 +++ b/crates/winc-app/src/view/settings.rs
-@@ -498,12 +498,6 @@ fn draw_row(
+@@ -487,12 +487,6 @@ fn draw_row(
                  Setting::FormatCommand(_) | Setting::FixCommand(_) | Setting::LspCommand(..) => {
                      draw_tool_detail(app, frame, row.setting, bottom)
                  }
@@ -2729,8 +2789,8 @@ index ea8d10c49..28b129242 100644
 -                }
                  // 说明按布局时的宽度折行，最后一行仍放不下时在末尾截短。
                  setting => {
-                     let text = app.settings.listed.plugin_value(setting).map_or_else(
-@@ -635,20 +629,11 @@ fn draw_row(
+                     let text = app.settings.listed.description(setting).unwrap_or_default();
+@@ -621,20 +615,11 @@ fn draw_row(
              );
              None
          }
@@ -2754,7 +2814,7 @@ index ea8d10c49..28b129242 100644
          SettingControl::Themes => {
              draw_mode(app, frame, row, clip);
              None
-@@ -828,65 +813,6 @@ fn draw_product(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Re
+@@ -814,65 +799,6 @@ fn draw_product(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Re
      ui_text(frame, app, x, area, &text, p.text_muted, clip);
  }
  
@@ -2821,7 +2881,7 @@ index ea8d10c49..28b129242 100644
  fn two_lines(row: Rect) -> (Rect, Rect) {
      let top = Rect::new(row.x, row.y + 5.0, row.w, 26.0);
 diff --git a/crates/winc-app/src/view/status.rs b/crates/winc-app/src/view/status.rs
-index 842fc19b3..69cd9e93e 100644
+index 616bd68d5..e6e5a8a6a 100644
 --- a/crates/winc-app/src/view/status.rs
 +++ b/crates/winc-app/src/view/status.rs
 @@ -65,14 +65,6 @@ const BRANCH_ICON: f32 = 14.0;
@@ -3049,7 +3109,7 @@ index 842fc19b3..69cd9e93e 100644
      let live = app
          .git
          .status
-@@ -663,7 +524,7 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
+@@ -668,7 +529,7 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
      if lock_doc.is_some() {
          builtin_reserve += ICON_BUTTON_W + ITEM_GAP;
      }
@@ -3058,7 +3118,7 @@ index 842fc19b3..69cd9e93e 100644
      builtin_reserve += group_reserve(frame, small, &branch_items) * share;
      builtin_reserve += group_reserve(frame, small, &picture_items);
      builtin_reserve += group_reserve(frame, small, &pdf_items);
-@@ -723,19 +584,6 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
+@@ -728,19 +589,6 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
      // 使图标区与左侧文字区之间的 pill 间距同样为 `ITEM_GAP`。
      right -= CRUMB_PAD;
  
@@ -3079,10 +3139,10 @@ index 842fc19b3..69cd9e93e 100644
      // Git 模块开着、目录在仓库里时是工作树（有多个位置时）和分支名，分支名有上游时跟着领先落后的
      // 提交数，有分支操作在跑时跟着在做什么。点击弹出系统菜单。开关模块、换仓库时淡入淡出
 diff --git a/crates/winc-app/src/view/workspace/panel.rs b/crates/winc-app/src/view/workspace/panel.rs
-index 7db12e64d..a71f3733a 100644
+index a6083adb8..74da5c6d1 100644
 --- a/crates/winc-app/src/view/workspace/panel.rs
 +++ b/crates/winc-app/src/view/workspace/panel.rs
-@@ -985,10 +985,6 @@ pub(in crate::view) fn tooltip(app: &App) -> Option<(Rect, String)> {
+@@ -979,10 +979,6 @@ pub(in crate::view) fn tooltip(app: &App) -> Option<(Rect, String)> {
                  with_key(&app.remote_tip(), Some(Action::RemoteConnect)),
              ))
          }
@@ -3094,10 +3154,10 @@ index 7db12e64d..a71f3733a 100644
              part @ (PickerPart::ConfigureShortcut(_) | PickerPart::RemoveBookmarks(_)),
          ) => {
 diff --git a/crates/winc-app/src/winc.rs b/crates/winc-app/src/winc.rs
-index 6a3631319..f20245e10 100644
+index 922d5771b..7d720ba26 100644
 --- a/crates/winc-app/src/winc.rs
 +++ b/crates/winc-app/src/winc.rs
-@@ -208,39 +208,6 @@ impl PartialEq for Handoff {
+@@ -216,39 +216,6 @@ impl PartialEq for Handoff {
  
  impl Eq for Handoff {}
  
@@ -3137,7 +3197,7 @@ index 6a3631319..f20245e10 100644
  /// 文件树里复制的远端文件（[`Shared::remote_copy`]）。
  ///
  /// 复制时系统剪贴板里写入 `text`；粘贴时剪贴板里仍是这段文字才取 `paths`，被其他程序或别的
-@@ -335,10 +302,6 @@ pub struct Shared {
+@@ -343,10 +310,6 @@ pub struct Shared {
      /// `AppKit` 的 `⌘Q` 回调读取该值，决定直接退出还是回到事件
      /// 循环询问。
      pub ask_on_quit: Arc<AtomicBool>,
@@ -3270,7 +3330,7 @@ index 6ff957296..76eccab48 100644
  const TELEMETRY: &[Field] = &[bool_field!("enabled", telemetry_enabled)];
  
 diff --git a/crates/winc-i18n/locales/en-US/settings.ftl b/crates/winc-i18n/locales/en-US/settings.ftl
-index 310c8cde0..cd3249ce8 100644
+index 0e3a7657e..1f0223324 100644
 --- a/crates/winc-i18n/locales/en-US/settings.ftl
 +++ b/crates/winc-i18n/locales/en-US/settings.ftl
 @@ -61,7 +61,6 @@ settings-group-ai-headers = AI Request Headers
@@ -3330,10 +3390,10 @@ index 310c8cde0..cd3249ce8 100644
  settings-insert-final-newline-desc = End files with a line break before saving; .editorconfig takes precedence
  settings-format-on-save-desc = Format files with the chosen formatter before saving
 diff --git a/crates/winc-i18n/locales/en-US/workspace.ftl b/crates/winc-i18n/locales/en-US/workspace.ftl
-index ddd865879..4cab98efe 100644
+index b5dbe9bd0..e18d40caa 100644
 --- a/crates/winc-i18n/locales/en-US/workspace.ftl
 +++ b/crates/winc-i18n/locales/en-US/workspace.ftl
-@@ -558,11 +558,6 @@ workspace-tip-log-target-not-loaded = The target commit hasn’t loaded yet
+@@ -563,11 +563,6 @@ workspace-tip-log-target-not-loaded = The target commit hasn’t loaded yet
  ## Status bar
  
  workspace-status-spaces = Spaces: { $size }
@@ -3346,7 +3406,7 @@ index ddd865879..4cab98efe 100644
  workspace-status-position-selected = { $position } ({ $count } selected)
  workspace-status-position-lines = { $position } ({ $lines } lines, { $count } selected)
 diff --git a/crates/winc-i18n/locales/zh-CN/settings.ftl b/crates/winc-i18n/locales/zh-CN/settings.ftl
-index 8fd928758..94c8d13f1 100644
+index 752f536ae..7fa2a118e 100644
 --- a/crates/winc-i18n/locales/zh-CN/settings.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/settings.ftl
 @@ -61,7 +61,6 @@ settings-group-ai-headers = AI 请求头
@@ -3406,10 +3466,10 @@ index 8fd928758..94c8d13f1 100644
  settings-insert-final-newline-desc = 保存前在文件末尾补一个换行；.editorconfig 的设置优先
  settings-format-on-save-desc = 保存前用所选的格式化工具整理文件
 diff --git a/crates/winc-i18n/locales/zh-CN/workspace.ftl b/crates/winc-i18n/locales/zh-CN/workspace.ftl
-index 7b357bb41..3814a5da4 100644
+index d20bf1d0b..9b864ada3 100644
 --- a/crates/winc-i18n/locales/zh-CN/workspace.ftl
 +++ b/crates/winc-i18n/locales/zh-CN/workspace.ftl
-@@ -471,11 +471,6 @@ workspace-tip-log-target-not-loaded = 目标提交尚未加载
+@@ -476,11 +476,6 @@ workspace-tip-log-target-not-loaded = 目标提交尚未加载
  ## 状态栏
  
  workspace-status-spaces = 空格：{ $size }
@@ -3422,10 +3482,10 @@ index 7b357bb41..3814a5da4 100644
  workspace-status-position-selected = { $position }（{ $count } 个字符）
  workspace-status-position-lines = { $position }（{ $lines } 行，{ $count } 个字符）
 diff --git a/crates/winc-layout/src/settings.rs b/crates/winc-layout/src/settings.rs
-index ef3bcf2ae..f997fe63d 100644
+index 769b87b50..7391cd651 100644
 --- a/crates/winc-layout/src/settings.rs
 +++ b/crates/winc-layout/src/settings.rs
-@@ -316,8 +316,6 @@ pub enum Setting {
+@@ -315,8 +315,6 @@ pub enum Setting {
      LatexPath,
      /// 编辑 LaTeX 时淡化光标所在段落以外的文字（`latex.focusMode`）。
      LatexFocus,
@@ -3434,7 +3494,7 @@ index ef3bcf2ae..f997fe63d 100644
      /// 联网命令的代理方式和地址（`network.systemProxy`、`network.proxy`）。
      Proxy,
      /// 用户自己的 `git` 命令是否使用代理（`network.proxyGit`）。
-@@ -328,8 +326,6 @@ pub enum Setting {
+@@ -327,8 +325,6 @@ pub enum Setting {
      Telemetry,
      /// 「关于」页的版本号，只读。
      Version,
@@ -3444,7 +3504,7 @@ index ef3bcf2ae..f997fe63d 100644
      ReleaseNotes,
      /// 「关于」页的官网链接。
 diff --git a/crates/winc-layout/src/settings/controls.rs b/crates/winc-layout/src/settings/controls.rs
-index caac87393..fc3ed3c50 100644
+index 375028304..f5912652d 100644
 --- a/crates/winc-layout/src/settings/controls.rs
 +++ b/crates/winc-layout/src/settings/controls.rs
 @@ -245,7 +245,6 @@ impl Setting {
@@ -3465,15 +3525,14 @@ index caac87393..fc3ed3c50 100644
              | Setting::InstallPlugin
              | Setting::PluginCategory
              | Setting::CommunityLoad
-@@ -753,17 +751,12 @@ pub fn description_room(row: Rect, control: Rect) -> f32 {
+@@ -771,17 +769,12 @@ pub fn setting_text_column(
  
- /// 把 `setting` 的说明 `text` 按宽度 `room` 折成多行，最多 [`SETTINGS_DESC_LINES`] 行。
- /// 放不下时最后一行是剩下的全部文字，由绘制时在末尾截短。
+ /// 把 `setting` 的说明 `text` 按宽度 `room` 折成多行。插件配置项完整显示说明，内置设置最多
+ /// 显示 [`SETTINGS_DESC_LINES`] 行，超出的文字并入最后一行，绘制时截短。
 -///
 -/// 「软件更新」一行下方是单行的更新状态，不折行。
  pub fn description_lines<'a>(
--    setting: Setting,
-+    _setting: Setting,
+     setting: Setting,
      text: &'a str,
      room: f32,
      measure: &mut dyn FnMut(&str) -> f32,
@@ -3482,7 +3541,7 @@ index caac87393..fc3ed3c50 100644
 -        return vec![text];
 -    }
      let mut lines = crate::wrap_text(text, room, measure);
-     if lines.len() > SETTINGS_DESC_LINES {
+     if !matches!(setting, Setting::PluginValue(..)) && lines.len() > SETTINGS_DESC_LINES {
          // 各行都是 `text` 的子串：最后一行从它在 `text` 中的位置一直取到末尾。
 diff --git a/crates/winc-layout/src/settings/descriptions.rs b/crates/winc-layout/src/settings/descriptions.rs
 index 9f2b07718..972279b71 100644
@@ -3560,7 +3619,7 @@ index b75c355f4..f421179fc 100644
              S::Keymap | S::KeyMatches | S::KeySearch => SettingsPage::Keys,
          }
 diff --git a/crates/winc-layout/src/settings/pages/sections.rs b/crates/winc-layout/src/settings/pages/sections.rs
-index 7be60889a..a4bffa025 100644
+index a8bbecdc2..c135cc941 100644
 --- a/crates/winc-layout/src/settings/pages/sections.rs
 +++ b/crates/winc-layout/src/settings/pages/sections.rs
 @@ -53,10 +53,6 @@ impl SettingsPage {

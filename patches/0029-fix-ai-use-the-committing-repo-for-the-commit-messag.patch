@@ -1,4 +1,4 @@
-From b5222de2eb4a5898c1b5d419fbd4b6540d7b1b54 Mon Sep 17 00:00:00 2001
+From 130823a6dc358946da8540bdf571191241ecfede Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 30 Dec 2026 03:09:34 +0800
 Subject: [PATCH 29/30] fix(ai): use the committing repo for the commit-message
