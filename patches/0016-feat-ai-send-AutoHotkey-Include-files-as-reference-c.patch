@@ -1,7 +1,7 @@
-From 81c153640e3e9dfe48a9903b2ffec49b645a8bb3 Mon Sep 17 00:00:00 2001
+From cbfabb5ac192b00c4ed54df656e7799b74a3bd68 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 13:52:01 +0800
-Subject: [PATCH 16/30] feat(ai): send AutoHotkey #Include files as reference
+Subject: [PATCH 16/31] feat(ai): send AutoHotkey #Include files as reference
  context
 
 ---

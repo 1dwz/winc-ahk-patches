@@ -1,7 +1,7 @@
-From 487478a75d091ea3f1695092420c6e7a0f238403 Mon Sep 17 00:00:00 2001
+From cc264b35a2583d83c55daaaf6843fa1c44f0447d Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
-Subject: [PATCH 02/30] feat(lsp): add AutoHotkey v2 language server support
+Subject: [PATCH 02/31] feat(lsp): add AutoHotkey v2 language server support
 
 Resolves thqby's vscode-autohotkey2-lsp (a Node.js server) from the Winc config directory or the VS Code extension folders and runs it with the node on PATH, giving completion and diagnostics for AutoHotkey documents.
 ---

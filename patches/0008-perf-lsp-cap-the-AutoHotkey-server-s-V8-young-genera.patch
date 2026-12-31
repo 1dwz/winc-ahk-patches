@@ -1,7 +1,7 @@
-From 7f3021e57312d751971c52be7d1a35e04a9f00ac Mon Sep 17 00:00:00 2001
+From 27acd570bf374788b8c7c469e212cc04c249d7ef Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:00:27 +0800
-Subject: [PATCH 08/30] perf(lsp): cap the AutoHotkey server's V8 young
+Subject: [PATCH 08/31] perf(lsp): cap the AutoHotkey server's V8 young
  generation
 
 node's own RSS is 52 MB and the thqby server loads its bundled declarations to 82 MB; --max-semi-space-size=1 brings that to 69 MB with the same completions and diagnostics and no measurable latency change.

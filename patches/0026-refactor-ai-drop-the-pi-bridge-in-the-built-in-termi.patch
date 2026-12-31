@@ -1,7 +1,7 @@
-From a57bbae9eea837a8d9efcd81d72454cbf72b4a06 Mon Sep 17 00:00:00 2001
+From 874a10efc028f3b0863ae7825602227e74f9fb68 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:27:47 +0800
-Subject: [PATCH 26/30] refactor(ai): drop the pi bridge in the built-in
+Subject: [PATCH 26/31] refactor(ai): drop the pi bridge in the built-in
  terminal
 
 Inline AI editing (Ctrl+I) stays: the diff tab, Enter/Esc confirmation, #Include context and the session-id header are untouched. The terminal-side bridge (WINC_AI_DIR/context.json, proposal and result files, the Open AI Terminal command, the environment passthrough in winc-pty) is removed.

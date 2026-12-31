@@ -1,7 +1,7 @@
-From a0ee4c8286da46f2208db981bf3328d3a01cfa01 Mon Sep 17 00:00:00 2001
+From 8d9fe811d8e8a4a34f487ad3d18f40ecc2d1be46 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:01:00 +0800
-Subject: [PATCH 03/30] feat: remove the in-app update mechanism
+Subject: [PATCH 03/31] feat: remove the in-app update mechanism
 
 Drops the automatic update check, download and install (including the Sparkle path on macOS), the update status in the status bar and the About page, and the update.autoCheck setting. Plugin updates are unchanged.
 ---

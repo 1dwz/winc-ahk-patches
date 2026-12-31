@@ -1,7 +1,7 @@
-From 73bb569213960781edace375c05b9d9d0992e333 Mon Sep 17 00:00:00 2001
+From 5d96edfb91f768a157260696b60c940f7491a513 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 01:01:45 +0800
-Subject: [PATCH 25/30] style: cargo fmt
+Subject: [PATCH 25/31] style: cargo fmt
 
 ---
  crates/winc-app/src/view/status.rs | 1 -

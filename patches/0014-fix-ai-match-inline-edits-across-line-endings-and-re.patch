@@ -1,7 +1,7 @@
-From 4217584a75c6b9739eb0c1f0ec6f88f17798f2a8 Mon Sep 17 00:00:00 2001
+From 1737f37c110e0d04567ff9f5fe4f9c6e19e4630e Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 12:04:39 +0800
-Subject: [PATCH 14/30] fix(ai): match inline edits across line endings and
+Subject: [PATCH 14/31] fix(ai): match inline edits across line endings and
  retry unusable replies
 
 ---

@@ -1,7 +1,7 @@
-From 6c0feb17eba38576f0961349ebe51189b2502ab3 Mon Sep 17 00:00:00 2001
+From a71e7e5de7bad96cf898eaa5a70f5c9f0badf1d3 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:39:24 +0800
-Subject: [PATCH 27/30] build: run the syntax checks in a parallel job and drop
+Subject: [PATCH 27/31] build: run the syntax checks in a parallel job and drop
  the pi bridge docs
 
 The Checks job runs cargo test -p winc-syntax -p xtask on its own Windows runner alongside Build, so it no longer sits on the build's critical path. FORK.md loses the pi bridge section and says where it went.

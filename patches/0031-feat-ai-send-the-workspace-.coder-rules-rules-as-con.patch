@@ -1,0 +1,821 @@
+From d29721186c51e45e708a058b149b5044e6a95eb7 Mon Sep 17 00:00:00 2001
+From: 9115 <1dwz@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 14:03:53 +0800
+Subject: [PATCH 31/31] feat(ai): send the workspace .coder/rules rules as
+ context
+
+---
+ FORK.md                                  |   1 +
+ crates/winc-app/src/app/ai.rs            |  24 +-
+ crates/winc-app/src/app/ai/rules.rs      | 312 +++++++++++++++++++++++
+ crates/winc-app/src/app/ai/tests.rs      | 210 ++++++++++++++-
+ crates/winc-editor/src/tools/ai.rs       |  59 ++++-
+ crates/winc-editor/src/tools/ai/tests.rs |  67 +++++
+ 6 files changed, 666 insertions(+), 7 deletions(-)
+ create mode 100644 crates/winc-app/src/app/ai/rules.rs
+
+diff --git a/FORK.md b/FORK.md
+index b5faa98fd..6d0afcd1b 100644
+--- a/FORK.md
++++ b/FORK.md
+@@ -57,6 +57,7 @@
+ - 实现：`crates/winc-editor/src/tools/ai.rs`（上下文、解析、应用，纯函数 + 测试）、`crates/winc-app/src/app/ai.rs`（状态机、请求、确认）。
+ - 请求头 `session-id`（命中上游缓存用）：每次请求按 `winc-` + FNV-1a（接口地址、模型、会话作用域、系统指示）的 16 位十六进制算一个会话标识（`winc_editor::ai::session_id`）。行内编辑的作用域是文档完整路径（未命名用名字），提交信息是仓库根；同一文件改正文、换选区、换指示都不改变它。网关（manifold 透传、sensenova-gateway 的 `resolveSessionID` 认这个头）据此把请求粘到同一个上游账号，而上游的上下文缓存以（账号, 会话）为作用域，所以稳定前缀（规则 + `#Include` 的库文件全文）能命中。`ai.headers` 里配了同名头则以配置的为准。
+ - AutoHotkey 上下文增强（`crates/winc-app/src/app/ai/includes.rs`）：当前文档是 `autohotkey` 且有磁盘路径时，解析正文的 `#Include` / `#IncludeAgain`（跳过 `;` 行注释与 `/* */` 块注释，去掉行尾注释；支持 `*i` 可选、`<库名>` 在 `Lib/` 下找；展开 `%A_ScriptDir%` / `%A_LineFile%` / `%A_MyDocuments%` 与环境变量），递归读取（最多 8 层、64 个文件、合计 512 Ki 字符，超出截断并注 `[rest of this file omitted]`），去重（规范化路径），读不到的文件跳过。引用文件按完整路径排序后发送：系统指示里先列一份完整路径清单（每行 1 个），再按同一顺序给出各文件的 `<included_file name="…" path="…">` 内容（放在**系统指示**的规则后面，只读参考、不得修改它们），顺序只取决于有哪些文件，脚本里 `#Include` 的先后变化不影响这一段；同一文件反复请求时这一段逐字节不变，服务端的上下文前缀缓存可命中。读取按（大小, 修改时间）缓存，文件变了才重新读盘；不依赖工作区，未命名文档自然没有引用。OpenAI 系协议自动缓存前缀；Anthropic（Messages）协议的 `system` 达到 2048 字符时发成带 `cache_control: {"type":"ephemeral"}` 的内容块。
++- 工作区规则（`crates/winc-app/src/app/ai/rules.rs`）：文档所在的工作区文件夹有 `.coder/rules` 时，递归读取其中的 `.md` 规则文件（最多 4 层子目录），解析开头 `---` 之间的 frontmatter：只认 `name` / `globs` / `alwaysApply`（键名不分大小写，其余键忽略；`alwaysApply` 只有值为 `true`（不分大小写）才算，没有闭合的 `---` 时整篇都是正文）。发送哪几条：`alwaysApply: true` 的规则总是发送正文；有 `globs` 的规则只在某个模式匹配当前文档在工作区里的路径时发送（模式写法与全局搜索的「包含」相同：不含 `/` 的在任意一级目录生效，`*.{ahk,ahk2}`、`[...]` 照常使用；`globs` 可以逗号分隔、写成 `[a, b]` 列表或 `globs:` 后跟 `- 模式` 的块；glob 语法有误时发送）；其余没有 `globs` 的规则总是发送正文——行内编辑是一次性请求，模型没有按需读文件的工具。每条规则去掉 frontmatter 与首尾空白后以 `<workspace_rule name="…" path="…">` 放在**系统指示**里、在 `#Include` 的引用文件之前，按规则文件的完整路径排序（名称取 `name`，没有时用文件名）；最多 64 条、正文合计 64 Ki 字符（超出截断并注 `[rest of this rule omitted]`）。未命名文档用工作区根（没有相对路径，只有 `alwaysApply` 与没有 `globs` 的规则适用）；文档不在工作区里、没有打开工作区或是远端路径时不带规则。读取按（大小, 修改时间）缓存，规则文件变了才重新读盘；同一文件的多次请求这一段逐字节不变，可命中上下文前缀缓存。
+ - 键位变动：三个预设（IDEA / VS Code / Eclipse）里 `Ctrl+I` / `⌘I` 都改为 `inlineAi`。原先占用它的 `LspComplete` 只保留 `Ctrl+Space`，`MarkdownItalic` 的默认键被移除（仍可在命令面板或自定义键位里绑定）。`winc-keymap` 测试 `ctrl_i_runs_inline_ai_in_every_preset_and_never_completion` 验证 3 预设 × 3 系统。
+ 
+ ## 跟随上游
+diff --git a/crates/winc-app/src/app/ai.rs b/crates/winc-app/src/app/ai.rs
+index f74c3de8e..639340ee5 100644
+--- a/crates/winc-app/src/app/ai.rs
++++ b/crates/winc-app/src/app/ai.rs
+@@ -2,7 +2,8 @@
+ //! 差异标签里预览，`Enter` 接受、`Esc` 拒绝。
+ //!
+ //! 上下文只发送当前文档：文件名、路径、语言、整篇内容（长文件则发送光标附近的窗口）、选中
+-//! 的文字和光标位置。AutoHotkey 文件还附带它 `#Include` 的库文件内容（只读参考，另有缓存）。
++//! 的文字和光标位置。AutoHotkey 文件还附带它 `#Include` 的库文件内容（只读参考，另有缓存）；
++//! 文档所在的工作区有 `.coder/rules` 时，适用于当前文件的规则也随系统指示发送。
+ //! 没有打开工作区或文档未命名时同样可用。同一时间只保留一个请求或一份提案；文档在等待确认时
+ //! 被修改过则放弃提案，不把差异里没看到的改动写进文档。
+ 
+@@ -22,6 +23,7 @@ use super::editor::PromptKind;
+ use super::{App, Focus, NoticeAction, NoticeKind, UserEvent};
+ 
+ mod includes;
++mod rules;
+ 
+ /// 行内 AI 编辑与终端 AI 会话的状态。
+ pub(crate) struct AiState {
+@@ -33,6 +35,8 @@ pub(crate) struct AiState {
+     results: (Sender<Outcome>, Receiver<Outcome>),
+     /// 引用文件（AutoHotkey 的 `#Include`）内容的缓存。
+     includes: includes::Includes,
++    /// 工作区规则（`.coder/rules`）内容的缓存。
++    rules: rules::Rules,
+ }
+ 
+ impl Default for AiState {
+@@ -42,6 +46,7 @@ impl Default for AiState {
+             inline: None,
+             results: channel(),
+             includes: Default::default(),
++            rules: Default::default(),
+         }
+     }
+ }
+@@ -239,6 +244,22 @@ impl App {
+             }
+             _ => Vec::new(),
+         };
++        // 工作区规则：文档所在的工作区文件夹的 `.coder/rules` 里适用于当前文件的规则；未命名
++        // 文档用工作区根（`globs` 无从匹配，只取 `alwaysApply` 与没有 `globs` 的规则）。文档
++        // 不在工作区里、没有打开工作区或是远端路径时不带规则。
++        let rules = match document.path.as_deref() {
++            Some(path) if !winc_backend::is_remote(path) => match self.editor.folder_of(path) {
++                Some(folder) if !winc_backend::is_remote(folder) => {
++                    self.ai.rules.collect(folder, Some(path))
++                }
++                _ => Vec::new(),
++            },
++            None => match self.editor.root() {
++                Some(root) if !winc_backend::is_remote(root) => self.ai.rules.collect(root, None),
++                _ => Vec::new(),
++            },
++            _ => Vec::new(),
++        };
+         Some(InlineContext {
+             name: document.name().into_owned(),
+             path: document
+@@ -255,6 +276,7 @@ impl App {
+             cursor_col: cursor_col + 1,
+             instruction: instruction.to_owned(),
+             references,
++            rules,
+         })
+     }
+ 
+diff --git a/crates/winc-app/src/app/ai/rules.rs b/crates/winc-app/src/app/ai/rules.rs
+new file mode 100644
+index 000000000..87c219076
+--- /dev/null
++++ b/crates/winc-app/src/app/ai/rules.rs
+@@ -0,0 +1,312 @@
++//! 行内编辑的工作区规则：把工作区 `.coder/rules` 里适用于当前文件的规则随系统指示发送。
++//!
++//! 规则是 Markdown 文件（`.md`），开头可以用 `---` 之间的 frontmatter 写设置，只认：
++//!
++//! - `alwaysApply`：只有值为 `true`（不分大小写）时算数。
++//! - `globs`：适用文件的模式（一个，或逗号分隔的多个，或 `[...]`／`- 模式` 的列表）；匹配当前
++//!   文档在工作区里的路径。模式的写法与全局搜索的「包含」相同（见 `winc_search::Filter`）：
++//!   不含 `/` 的模式在任意一级目录生效，`*.{ahk,ah2}`、`[...]` 照常使用。
++//! - `name`：规则的名称；没有时用文件名（去掉扩展名）。
++//!
++//! 发送哪几条：`alwaysApply: true` 的总是发送；有 `globs` 的只在某个模式匹配当前文档时发送；
++//! 其余规则（没有 `globs` 的其他规则）总是发送正文——行内编辑是一次性的请求，模型没有按需读
++//! 文件的工具。正文是 frontmatter 之后的文字；同一文件的多次请求逐字节相同。
++//!
++//! 规则目录递归读取（最多 4 层子目录、64 个文件、正文合计 64 Ki 字符，超出截断并注
++//! `[rest of this rule omitted]`）；读到的文件按（大小, 修改时间）缓存，文件变了才重新读盘。
++
++use std::cmp::Ordering;
++use std::collections::HashMap;
++use std::ffi::OsStr;
++use std::path::{Path, PathBuf};
++
++use winc_backend::fs;
++use winc_editor::ai::InlineRule;
++
++/// 规则正文合计最多发送的字符数；用完后不再添加其余规则，最后一个可能被截断。
++pub(super) const RULES_LIMIT: usize = 64 * 1024;
++
++/// 最多发送的规则数。
++const MAX_RULES: usize = 64;
++
++/// `.coder/rules` 下最多进入的子目录层数。
++const MAX_DEPTH: usize = 4;
++
++/// 规则文件的缓存（每个窗口一份，见 [`crate::app::ai::AiState`]）。
++#[derive(Default)]
++pub(super) struct Rules {
++    /// 已读过的文件：路径 → 读取时的文件戳与内容。
++    files: HashMap<PathBuf, Cached>,
++}
++
++/// 缓存的一份规则文件。
++struct Cached {
++    /// 文件的大小与修改时间；与读取时不同就重新读取。
++    stamp: (u64, Option<fs::Stamp>),
++    /// 文件内容：去掉 BOM，换行统一为 LF。
++    text: String,
++}
++
++impl Rules {
++    /// 返回工作区 `folder` 的 `.coder/rules` 里适用于文档 `document`（`folder` 里的路径；未命名
++    /// 文档为 `None`）的规则，按规则文件的完整路径排序。
++    pub(super) fn collect(&mut self, folder: &Path, document: Option<&Path>) -> Vec<InlineRule> {
++        let mut paths: Vec<PathBuf> = Vec::new();
++        list(&folder.join(".coder").join("rules"), 0, &mut paths);
++        paths.sort_by(|a, b| compare_paths(a, b));
++        let mut out: Vec<InlineRule> = Vec::new();
++        let mut budget = RULES_LIMIT;
++        for path in paths {
++            if out.len() >= MAX_RULES || budget == 0 {
++                break;
++            }
++            let Some(text) = self.read(&path) else {
++                continue;
++            };
++            let rule = parse_rule(&text);
++            if !applies(&rule, folder, document) {
++                continue;
++            }
++            let content = rule.body.trim().to_owned();
++            if content.is_empty() {
++                continue;
++            }
++            let chars = content.chars().count();
++            let (shown, truncated) = if chars <= budget {
++                budget -= chars;
++                (content, false)
++            } else {
++                let shown: String = content.chars().take(budget).collect();
++                budget = 0;
++                (shown, true)
++            };
++            let name = rule.name.unwrap_or_else(|| file_stem(&path));
++            out.push(InlineRule {
++                name,
++                path: path.display().to_string(),
++                content: shown,
++                truncated,
++            });
++        }
++        out
++    }
++
++    /// 读取 `path` 的内容（去掉 BOM、换行统一为 LF）；文件戳没变时用缓存的内容。
++    fn read(&mut self, path: &Path) -> Option<String> {
++        let meta = fs::metadata(path).ok()?;
++        if !meta.is_file() {
++            return None;
++        }
++        let stamp = (meta.len, meta.modified);
++        if let Some(cached) = self.files.get(path)
++            && cached.stamp == stamp
++        {
++            return Some(cached.text.clone());
++        }
++        let raw = fs::read_to_string(path).ok()?;
++        let text = raw
++            .strip_prefix('\u{feff}')
++            .unwrap_or(&raw)
++            .replace("\r\n", "\n");
++        self.files.insert(
++            path.to_path_buf(),
++            Cached {
++                stamp,
++                text: text.clone(),
++            },
++        );
++        Some(text)
++    }
++}
++
++/// 把目录 `dir` 及其子目录（最多 [`MAX_DEPTH`] 层）里的 `.md` 文件加入 `out`。
++fn list(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
++    let Ok(entries) = fs::read_dir(dir) else {
++        return;
++    };
++    for entry in entries.flatten() {
++        if entry.kind.is_dir() && depth < MAX_DEPTH {
++            list(&entry.path(), depth + 1, out);
++        } else if entry.kind.is_file() && is_markdown(&entry.name) {
++            out.push(entry.path());
++        }
++    }
++}
++
++/// 名字是否以 `.md` 结尾（不分大小写）。
++fn is_markdown(name: &OsStr) -> bool {
++    Path::new(name)
++        .extension()
++        .and_then(OsStr::to_str)
++        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
++}
++
++/// 规则文件路径的排序：不区分大小写，小写相同再按原样比较（顺序确定）。
++fn compare_paths(a: &Path, b: &Path) -> Ordering {
++    let (a, b) = (a.to_string_lossy(), b.to_string_lossy());
++    a.to_lowercase()
++        .cmp(&b.to_lowercase())
++        .then_with(|| a.cmp(&b))
++}
++
++/// 返回规则文件路径的文件名（去掉扩展名）：没有 frontmatter 的 `name` 时用作规则名。
++fn file_stem(path: &Path) -> String {
++    path.file_stem()
++        .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned())
++}
++
++/// 解析后的规则文件：起作用的设置与正文。
++struct Rule {
++    /// frontmatter 的 `name`；没有时为 `None`。
++    name: Option<String>,
++    /// frontmatter 的 `globs`：适用文件的模式；空表示没有按文件限定。
++    globs: Vec<String>,
++    /// frontmatter 的 `alwaysApply` 为 `true`。
++    always_apply: bool,
++    /// frontmatter 之后的正文。
++    body: String,
++}
++
++/// 解析规则文件 `text`（已去掉 BOM、统一为 LF 换行）。
++///
++/// 开头的 `---` 行到下一个 `---` 行之间是 frontmatter，只认 `name`、`globs`、`alwaysApply`
++/// 三个键（键名不分大小写，其余键忽略）；`globs` 可以是逗号分隔的一个或多个模式、`[a, b]`
++/// 形式的列表，也可以是 `globs:` 后面跟几行 `- 模式`。没有开头或没有闭合的 `---` 时整篇都是
++/// 正文。
++fn parse_rule(text: &str) -> Rule {
++    let lines: Vec<&str> = text.split('\n').collect();
++    let mut rule = Rule {
++        name: None,
++        globs: Vec::new(),
++        always_apply: false,
++        body: text.to_owned(),
++    };
++    if lines.first().is_none_or(|line| line.trim_end() != "---") {
++        return rule;
++    }
++    let Some(end) = lines
++        .iter()
++        .enumerate()
++        .skip(1)
++        .find(|(_, line)| line.trim_end() == "---")
++        .map(|(index, _)| index)
++    else {
++        return rule;
++    };
++    rule.body = lines[end + 1..].join("\n");
++    let mut in_globs_list = false;
++    for line in &lines[1..end] {
++        let trimmed = line.trim();
++        if trimmed.is_empty() || trimmed.starts_with('#') {
++            continue;
++        }
++        if in_globs_list
++            && let Some(item) = trimmed
++                .strip_prefix('-')
++                .filter(|rest| rest.is_empty() || rest.starts_with(char::is_whitespace))
++        {
++            let pattern = unquote(item);
++            if !pattern.is_empty() {
++                rule.globs.push(pattern.to_owned());
++            }
++            continue;
++        }
++        let Some((key, value)) = trimmed.split_once(':') else {
++            in_globs_list = false;
++            continue;
++        };
++        let key = key.trim().to_ascii_lowercase();
++        let value = value.trim();
++        in_globs_list = false;
++        match key.as_str() {
++            "name" => {
++                let name = unquote(value);
++                rule.name = (!name.is_empty()).then(|| name.to_owned());
++            }
++            "alwaysapply" => rule.always_apply = unquote(value).eq_ignore_ascii_case("true"),
++            "globs" => {
++                if value.is_empty() {
++                    in_globs_list = true;
++                } else {
++                    rule.globs.extend(glob_list(value));
++                }
++            }
++            _ => {}
++        }
++    }
++    rule
++}
++
++/// 把 `globs` 的值拆成各个模式：`[a, b]` 形式的列表，或逗号分隔的一个或多个模式。
++fn glob_list(value: &str) -> Vec<String> {
++    let value = unquote(value);
++    let inner = value
++        .strip_prefix('[')
++        .and_then(|rest| rest.strip_suffix(']'))
++        .unwrap_or(value);
++    split_commas(inner)
++        .into_iter()
++        .map(|pattern| unquote(pattern).to_owned())
++        .filter(|pattern| !pattern.is_empty())
++        .collect()
++}
++
++/// 按逗号把 `text` 分成各段；花括号、方括号和引号之内的逗号不分隔（`*.{ahk,ah2}` 是一个模式）。
++fn split_commas(text: &str) -> Vec<&str> {
++    let mut parts = Vec::new();
++    let (mut braces, mut brackets) = (0_usize, 0_usize);
++    let mut quote: Option<char> = None;
++    let mut start = 0;
++    for (i, c) in text.char_indices() {
++        match quote {
++            Some(q) => {
++                if c == q {
++                    quote = None;
++                }
++            }
++            None => match c {
++                '"' | '\'' => quote = Some(c),
++                '{' => braces += 1,
++                '}' => braces = braces.saturating_sub(1),
++                '[' => brackets += 1,
++                ']' => brackets = brackets.saturating_sub(1),
++                ',' if braces == 0 && brackets == 0 => {
++                    parts.push(&text[start..i]);
++                    start = i + 1;
++                }
++                _ => {}
++            },
++        }
++    }
++    parts.push(&text[start..]);
++    parts
++}
++
++/// 去掉值两端的空白和成对的引号（`"…"` 或 `'…'`）。
++fn unquote(value: &str) -> &str {
++    let value = value.trim();
++    for quote in ['"', '\''] {
++        if let Some(inner) = value
++            .strip_prefix(quote)
++            .and_then(|rest| rest.strip_suffix(quote))
++        {
++            return inner.trim();
++        }
++    }
++    value
++}
++
++/// 规则是否适用于文档 `document`（在 `folder` 里的路径；未命名文档为 `None`）。
++fn applies(rule: &Rule, folder: &Path, document: Option<&Path>) -> bool {
++    if rule.always_apply || rule.globs.is_empty() {
++        return true;
++    }
++    let Some(document) = document else {
++        return false;
++    };
++    match winc_search::Filter::including(folder, &rule.globs) {
++        Ok(filter) => filter.includes(document),
++        // glob 语法有误时判断不了是否适用：发送规则，宁可多给也不漏掉。
++        Err(_) => true,
++    }
++}
+diff --git a/crates/winc-app/src/app/ai/tests.rs b/crates/winc-app/src/app/ai/tests.rs
+index 5e75d0c46..04bfdcd02 100644
+--- a/crates/winc-app/src/app/ai/tests.rs
++++ b/crates/winc-app/src/app/ai/tests.rs
+@@ -415,7 +415,11 @@ fn ahk_project(name: &str, files: &[(&str, &str)]) -> (PathBuf, DocumentId, App)
+     let _ = std::fs::remove_dir_all(&dir);
+     std::fs::create_dir_all(&dir).unwrap();
+     for (file, text) in files {
+-        std::fs::write(dir.join(file), text).unwrap();
++        let path = dir.join(file);
++        if let Some(parent) = path.parent() {
++            std::fs::create_dir_all(parent).unwrap();
++        }
++        std::fs::write(path, text).unwrap();
+     }
+     let mut editor = Editor::default();
+     editor.open_folder(&dir).unwrap();
+@@ -615,3 +619,207 @@ fn proposal_diff_keeps_the_change_for_a_file_on_disk() {
+     assert_eq!(text(&app, id), "let a = 10;\nlet b = 2;\n");
+     let _ = std::fs::remove_dir_all(&dir);
+ }
++
++/// 工作区 `.coder/rules` 里的规则：`alwaysApply: true` 与没有 `globs` 的规则总是发送，有
++/// `globs` 的只在某个模式匹配当前文档时发送；子目录也递归读取；名称取 frontmatter 的 `name`，
++/// 没有时用文件名；正文是 frontmatter 之后的文字，随系统指示发给模型。
++#[test]
++fn workspace_rules_follow_frontmatter_and_globs() {
++    let (dir, id, mut app) = ahk_project(
++        "rules",
++        &[
++            ("main.ahk", "MsgBox 'x'\n"),
++            (
++                ".coder/rules/style.md",
++                "---\nname: Style\nalwaysApply: true\n---\n\n## Style\n\nUse tabs.\n",
++            ),
++            (
++                ".coder/rules/ahk.md",
++                "---\nglobs: \"**/*.ahk\"\n---\n\n## AHK\n\nPrefer classes.\n",
++            ),
++            (
++                ".coder/rules/rust.md",
++                "---\nglobs: \"*.rs\"\n---\n\n## Rust\n\nUse rustfmt.\n",
++            ),
++            (
++                ".coder/rules/nested/extra.md",
++                "## Notes\n\nKeep functions short.\n",
++            ),
++        ],
++    );
++    let context = app.inline_context(id, "x").unwrap();
++    let names: Vec<&str> = context
++        .rules
++        .iter()
++        .map(|rule| rule.name.as_str())
++        .collect();
++    assert_eq!(names, ["ahk", "extra", "Style"], "{names:?}");
++    assert!(
++        context.rules[0]
++            .path
++            .replace('\\', "/")
++            .ends_with(".coder/rules/ahk.md"),
++        "{}",
++        context.rules[0].path
++    );
++    assert_eq!(context.rules[0].content, "## AHK\n\nPrefer classes.");
++    assert_eq!(
++        context.rules[1].content,
++        "## Notes\n\nKeep functions short."
++    );
++    assert_eq!(context.rules[2].content, "## Style\n\nUse tabs.");
++    assert!(context.rules.iter().all(|rule| !rule.truncated));
++    let (system, _) = ai::inline_request(&context);
++    assert!(
++        system.contains("<workspace_rule name=\"Style\" path=\""),
++        "{system}"
++    );
++    assert!(
++        system.contains("## Style\n\nUse tabs.\n</workspace_rule>"),
++        "{system}"
++    );
++    assert!(!system.contains("Use rustfmt."), "{system}");
++
++    // 同一个工作区里的 Rust 文件：`*.rs` 的规则适用，`**/*.ahk` 的不适用。
++    std::fs::write(dir.join("other.rs"), "fn main() {}\n").unwrap();
++    let index = app.editor.open(&dir.join("other.rs"));
++    let rust = app.editor.documents[index].id;
++    let context = app.inline_context(rust, "x").unwrap();
++    let names: Vec<&str> = context
++        .rules
++        .iter()
++        .map(|rule| rule.name.as_str())
++        .collect();
++    assert_eq!(names, ["extra", "rust", "Style"], "{names:?}");
++    let (system, _) = ai::inline_request(&context);
++    assert!(system.contains("Use rustfmt."), "{system}");
++    assert!(!system.contains("Prefer classes."), "{system}");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++/// 规则文件的 frontmatter：`globs` 的逗号分隔、`[a, b]` 与 `- 模式` 块列表都认；`alwaysApply`
++/// 只认 `true`（`yes` 不算）；键名不分大小写，认不得的键忽略；没有闭合的 `---` 时整篇都是正文。
++#[test]
++fn workspace_rule_globs_accept_the_list_forms() {
++    let (dir, id, mut app) = ahk_project(
++        "rule-forms",
++        &[
++            ("main.ahk", "x\n"),
++            (
++                ".coder/rules/comma.md",
++                "---\nglobs: \"*.{ahk,ahk2}, *.ps1\"\n---\n\n## Comma\n",
++            ),
++            (
++                ".coder/rules/inline.md",
++                "---\nglobs: [*.ahk, *.ah2]\n---\n\n## Inline\n",
++            ),
++            (
++                ".coder/rules/block.md",
++                "---\nglobs:\n  - \"*.md\"\n  - \"*.rs\"\n---\n\n## Block\n",
++            ),
++            (
++                ".coder/rules/not-true.md",
++                "---\nalwaysApply: yes\nglobs: \"*.toml\"\n---\n\n## NotTrue\n",
++            ),
++            (
++                ".coder/rules/upper.md",
++                "---\nAlwaysApply: TRUE\nunknown: 1\n---\n\n## Upper\n",
++            ),
++            (".coder/rules/unclosed.md", "---\nname: X\n"),
++        ],
++    );
++    let context = app.inline_context(id, "x").unwrap();
++    let names: Vec<&str> = context
++        .rules
++        .iter()
++        .map(|rule| rule.name.as_str())
++        .collect();
++    assert_eq!(names, ["comma", "inline", "unclosed", "upper"], "{names:?}");
++    assert_eq!(context.rules[2].content, "---\nname: X");
++
++    std::fs::write(dir.join("other.rs"), "fn main() {}\n").unwrap();
++    let index = app.editor.open(&dir.join("other.rs"));
++    let rust = app.editor.documents[index].id;
++    let context = app.inline_context(rust, "x").unwrap();
++    let names: Vec<&str> = context
++        .rules
++        .iter()
++        .map(|rule| rule.name.as_str())
++        .collect();
++    assert_eq!(names, ["block", "unclosed", "upper"], "{names:?}");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++/// 规则正文合计超过预算时截断并标记；规则文件在磁盘上变了，下一次请求发送新内容（缓存按文件戳
++/// 失效）。
++#[test]
++fn workspace_rule_budget_truncates_and_cache_follows_the_file() {
++    let long = "x".repeat(super::rules::RULES_LIMIT + 10);
++    let (dir, id, mut app) = ahk_project(
++        "rule-budget",
++        &[("main.ahk", "x\n"), (".coder/rules/long.md", long.as_str())],
++    );
++    let context = app.inline_context(id, "x").unwrap();
++    assert_eq!(context.rules.len(), 1);
++    assert!(context.rules[0].truncated);
++    assert_eq!(
++        context.rules[0].content.chars().count(),
++        super::rules::RULES_LIMIT
++    );
++    let (system, _) = ai::inline_request(&context);
++    assert!(system.contains("[rest of this rule omitted]"), "{system}");
++    // 改短规则文件（长度也变，不依赖修改时间的精度）：下一次请求发送完整的新正文。
++    std::fs::write(dir.join(".coder/rules/long.md"), "## Short\n\nBe brief.\n").unwrap();
++    let context = app.inline_context(id, "x").unwrap();
++    assert!(!context.rules[0].truncated);
++    assert_eq!(context.rules[0].content, "## Short\n\nBe brief.");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++/// 规则取决于文档所在的工作区：没有打开工作区时未命名文档没有规则；打开工作区后未命名文档取
++/// 工作区根里 `alwaysApply` 与没有 `globs` 的规则（没有相对路径，glob 规则不匹配）；工作区外
++/// 的文档没有规则。
++#[test]
++fn workspace_rules_depend_on_the_documents_workspace() {
++    // 没有工作区：未命名文档没有规则。
++    let (mut app, id) = app_with("main.ahk", "x\n");
++    assert!(app.inline_context(id, "x").unwrap().rules.is_empty());
++
++    let dir = std::env::temp_dir().join(format!("winc-ai-rules-ws-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(dir.join(".coder/rules")).unwrap();
++    std::fs::write(
++        dir.join(".coder/rules/always.md"),
++        "---\nalwaysApply: true\n---\n\n## Always\n",
++    )
++    .unwrap();
++    std::fs::write(
++        dir.join(".coder/rules/globbed.md"),
++        "---\nglobs: \"**/*.ahk\"\n---\n\n## AHK\n",
++    )
++    .unwrap();
++    let mut editor = Editor::default();
++    editor.open_folder(&dir).unwrap();
++    let index = editor.open_untitled_with("scratch.ahk", "x\n");
++    let id = editor.documents[index].id;
++    let mut app = App::for_test(editor, Config::default());
++    let context = app.inline_context(id, "x").unwrap();
++    let names: Vec<&str> = context
++        .rules
++        .iter()
++        .map(|rule| rule.name.as_str())
++        .collect();
++    assert_eq!(names, ["always"], "{names:?}");
++
++    // 工作区外的文档：不属于任何工作区文件夹，没有规则。
++    let outside = std::env::temp_dir().join(format!("winc-ai-rules-out-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&outside);
++    std::fs::create_dir_all(&outside).unwrap();
++    std::fs::write(outside.join("other.ahk"), "x\n").unwrap();
++    let index = app.editor.open(&outside.join("other.ahk"));
++    let other = app.editor.documents[index].id;
++    let context = app.inline_context(other, "x").unwrap();
++    assert!(context.rules.is_empty());
++    let _ = std::fs::remove_dir_all(&dir);
++    let _ = std::fs::remove_dir_all(&outside);
++}
+diff --git a/crates/winc-editor/src/tools/ai.rs b/crates/winc-editor/src/tools/ai.rs
+index 57a81fa64..e3b568f70 100644
+--- a/crates/winc-editor/src/tools/ai.rs
++++ b/crates/winc-editor/src/tools/ai.rs
+@@ -383,6 +383,22 @@ pub struct InlineContext {
+     /// 参考；没有时为空。放在系统指示中：同一文件的多次请求前缀不变，可命中模型服务的上下文
+     /// 缓存。
+     pub references: Vec<InlineReference>,
++    /// 工作区的规则：工作区 `.coder/rules` 里适用于当前文件的规则；没有时为空。放在系统指示
++    /// 中：同一文件的多次请求前缀不变，可命中模型服务的上下文缓存。
++    pub rules: Vec<InlineRule>,
++}
++
++/// 行内编辑的一条工作区规则：`.coder/rules` 里一个 Markdown 文件的正文。
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct InlineRule {
++    /// 规则的名称：frontmatter 的 `name`，没有时为文件名（去掉扩展名）。
++    pub name: String,
++    /// 规则文件的完整路径。
++    pub path: String,
++    /// 规则正文（去掉 frontmatter，LF 换行）；超过总预算时只含开头部分。
++    pub content: String,
++    /// `content` 是否被截断。
++    pub truncated: bool,
+ }
+ 
+ /// 行内编辑的引用文件：只供模型查阅其 API，不提出修改。
+@@ -523,15 +539,48 @@ they define exactly as declared; do not propose edits to these files.";
+ /// 系统指示中引用文件路径清单的说明：清单里每行一个完整路径。
+ const REFERENCES_LIST_NOTE: &str = "Full paths of these files, sorted (one per line):";
+ 
++/// 系统指示中工作区规则的说明：出现在各规则之前。
++const RULES_NOTE: &str = "\
++The workspace defines the rules below for this project. Follow them when editing this file.";
++
+ /// 返回行内编辑请求的系统指示和用户内容。
+ ///
+-/// 系统指示为固定的规则，加上当前文件引用的其他文件（如 `AutoHotkey` 的 `#Include`）；用户内容
+-/// 依次给出文件（整篇，或长文件的一段摘录）、选中的文字、光标位置和用户的指示。引用文件放在
+-/// 系统指示里，同一文件的多次请求前缀相同，便于模型服务命中上下文缓存。引用文件按完整路径
+-/// 排序：先列一份完整路径清单（每行一个），再按同一顺序给出各文件内容；顺序只取决于有哪些
+-/// 文件，脚本里 `#Include` 的先后变化不影响这一段。
++/// 系统指示为固定的规则，加上工作区的规则（工作区 `.coder/rules` 里适用于当前文件的规则）和
++/// 当前文件引用的其他文件（如 `AutoHotkey` 的 `#Include`）；用户内容依次给出文件（整篇，或长
++/// 文件的一段摘录）、选中的文字、光标位置和用户的指示。规则和引用文件都放在系统指示里，同一
++/// 文件的多次请求前缀相同，便于模型服务命中上下文缓存；两者都按完整路径排序，顺序只取决于
++/// 有哪些规则和文件，传入顺序不影响这一段。引用文件还先列一份完整路径清单（每行一个）再按
++/// 同一顺序给出各文件内容，脚本里 `#Include` 的先后变化不影响这一段。
+ pub fn inline_request(context: &InlineContext) -> (String, String) {
+     let mut system = INLINE_INSTRUCTIONS.to_owned();
++    if !context.rules.is_empty() {
++        // 按完整路径排序（不区分大小写；小写相同再按原样比较，顺序确定）：同一批规则的
++        // 系统指示逐字节相同，服务端的上下文前缀缓存才能命中。
++        let mut rules: Vec<&InlineRule> = context.rules.iter().collect();
++        rules.sort_by(|a, b| {
++            a.path
++                .to_lowercase()
++                .cmp(&b.path.to_lowercase())
++                .then_with(|| a.path.cmp(&b.path))
++        });
++        system.push_str("\n\n");
++        system.push_str(RULES_NOTE);
++        for rule in &rules {
++            let _ = write!(
++                system,
++                "\n\n<workspace_rule name=\"{}\" path=\"{}\">\n",
++                rule.name, rule.path
++            );
++            system.push_str(&rule.content);
++            if !rule.content.ends_with('\n') {
++                system.push('\n');
++            }
++            if rule.truncated {
++                system.push_str("[rest of this rule omitted]\n");
++            }
++            system.push_str("</workspace_rule>");
++        }
++    }
+     if !context.references.is_empty() {
+         // 按完整路径排序（不区分大小写；小写相同再按原样比较，顺序确定）：同一批文件的
+         // 系统指示逐字节相同，服务端的上下文前缀缓存才能命中。
+diff --git a/crates/winc-editor/src/tools/ai/tests.rs b/crates/winc-editor/src/tools/ai/tests.rs
+index d02747fa4..364509fb7 100644
+--- a/crates/winc-editor/src/tools/ai/tests.rs
++++ b/crates/winc-editor/src/tools/ai/tests.rs
+@@ -102,6 +102,7 @@ fn inline_request_carries_file_selection_cursor_and_instruction() {
+         cursor_col: 1,
+         instruction: "  rename b to c  ".into(),
+         references: Vec::new(),
++        rules: Vec::new(),
+     };
+     let (system, input) = inline_request(&context);
+     assert!(system.contains("\"edits\"") && system.contains("exactly once"));
+@@ -280,6 +281,7 @@ fn inline_request_puts_referenced_files_in_the_system_prompt() {
+                 truncated: true,
+             },
+         ],
++        rules: Vec::new(),
+     };
+     let (system, input) = inline_request(&context);
+     assert!(
+@@ -329,6 +331,7 @@ fn inline_request_lists_reference_paths_sorted_one_per_line() {
+             reference("Arr.ahk", "C:\\Scripts\\Arr.ahk"),
+             reference("big.ahk", "C:\\Scripts\\big.ahk"),
+         ],
++        rules: Vec::new(),
+     };
+     let (system, _) = inline_request(&context);
+     assert!(
+@@ -348,6 +351,70 @@ fn inline_request_lists_reference_paths_sorted_one_per_line() {
+     assert_eq!(inline_request(&reversed).0, system);
+ }
+ 
++/// 工作区规则放在系统指示里、在引用文件之前：每条一个 `<workspace_rule name="…" path="…">`，
++/// 按完整路径排序，传入顺序打乱也不影响系统指示；截断的规则注 `[rest of this rule omitted]`。
++#[test]
++fn inline_request_puts_workspace_rules_in_the_system_prompt() {
++    let rule = |name: &str, path: &str, content: &str, truncated: bool| InlineRule {
++        name: name.into(),
++        path: path.into(),
++        content: content.into(),
++        truncated,
++    };
++    let context = InlineContext {
++        name: "main.ahk".into(),
++        path: Some("C:\\Scripts\\main.ahk".into()),
++        language: "autohotkey".into(),
++        content: "#Include json.ahk\n".into(),
++        excerpt: None,
++        total_lines: 1,
++        selection: String::new(),
++        selection_lines: None,
++        cursor_line: 1,
++        cursor_col: 1,
++        instruction: "x".into(),
++        references: Vec::new(),
++        rules: vec![
++            rule(
++                "Style",
++                "C:\\Scripts\\.coder\\rules\\style.md",
++                "## Style\n\nUse tabs.\n",
++                false,
++            ),
++            rule("Big", "C:\\Scripts\\.coder\\rules\\big.md", "part", true),
++        ],
++    };
++    let (system, input) = inline_request(&context);
++    assert!(
++        system.contains(
++            "The workspace defines the rules below for this project. Follow them when editing this file.\n\n\
++             <workspace_rule name=\"Big\" path=\"C:\\Scripts\\.coder\\rules\\big.md\">\npart\n[rest of this rule omitted]\n</workspace_rule>\n\n\
++             <workspace_rule name=\"Style\" path=\"C:\\Scripts\\.coder\\rules\\style.md\">\n## Style\n\nUse tabs.\n</workspace_rule>"
++        ),
++        "{system}"
++    );
++    // 规则只在系统指示里，用户消息只讲当前文件。
++    assert!(!input.contains("Use tabs."), "{input}");
++    // 规则排在引用文件之前，两者都在系统指示里：同一文件的请求前缀稳定。
++    let with_reference = InlineContext {
++        references: vec![InlineReference {
++            name: "json.ahk".into(),
++            path: "C:\\Scripts\\json.ahk".into(),
++            content: "class Json {\n}\n".into(),
++            truncated: false,
++        }],
++        ..context.clone()
++    };
++    let (both, _) = inline_request(&with_reference);
++    let rule_at = both.find("<workspace_rule name=\"Style\"").unwrap();
++    let file_at = both.find("<included_file name=\"json.ahk\"").unwrap();
++    assert!(rule_at < file_at, "{both}");
++    // 传入顺序不影响结果：规则对调后系统指示逐字节相同。
++    let mut reversed = context.clone();
++    reversed.rules.reverse();
++    assert_eq!(inline_request(&reversed).0, system);
++}
++
+ #[test]
+ fn ahk_includes_reads_the_directive_forms_and_skips_comments() {
+     let script = "\
