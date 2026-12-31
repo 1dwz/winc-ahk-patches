@@ -1,4 +1,4 @@
-From 1e36b769abce7106dd37770dae6cd9727398c7f7 Mon Sep 17 00:00:00 2001
+From 27fdb2b6ab62e24baf7d6002d0144c102d0fc14f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 00:57:35 +0800
 Subject: [PATCH 21/31] build: build the latest upstream source with the patch

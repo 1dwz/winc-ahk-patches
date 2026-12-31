@@ -1,4 +1,4 @@
-From 4c925e5a8589d3d8cd57af271deefd75c7e40c05 Mon Sep 17 00:00:00 2001
+From d5a52a3338afe16b5496281d2b47a3fdae31a843 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 00:01:00 +0800
 Subject: [PATCH 09/31] docs: note the AutoHotkey language server memory

@@ -1,4 +1,4 @@
-From d29721186c51e45e708a058b149b5044e6a95eb7 Mon Sep 17 00:00:00 2001
+From 3c5012ce1661494bee4bab8573c47873a9b74c1f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 31 Dec 2026 14:03:53 +0800
 Subject: [PATCH 31/31] feat(ai): send the workspace .coder/rules rules as

@@ -1,4 +1,4 @@
-From 7db72bc1365fdf711defe2cfa15152190c0fa682 Mon Sep 17 00:00:00 2001
+From 5ccba13f514a780bb07fe0a6f8302dad665b927a Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 13:13:09 +0800
 Subject: [PATCH 15/31] fix(ai): keep the proposal diff a snapshot instead of

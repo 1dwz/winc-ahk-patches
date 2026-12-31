@@ -1,4 +1,4 @@
-From 7c4cc0717c0aa4392d127637237e17e58bc895b4 Mon Sep 17 00:00:00 2001
+From 21b9bf2810911363946ee44ff3a128ee6390cfd8 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 18:07:00 +0800
 Subject: [PATCH 19/31] fix(ai): give every terminal tab the bridge environment
@@ -168,10 +168,10 @@ index 2b6070fa0..801354177 100644
  }
  
 diff --git a/crates/winc-app/src/app/terminal.rs b/crates/winc-app/src/app/terminal.rs
-index 8c3a7feb5..f53a4555f 100644
+index 89f91cf34..0b44273c1 100644
 --- a/crates/winc-app/src/app/terminal.rs
 +++ b/crates/winc-app/src/app/terminal.rs
-@@ -865,9 +865,11 @@ impl App {
+@@ -899,9 +899,11 @@ impl App {
          self.new_terminal_tab_with(cwd, None);
      }
  

@@ -1,4 +1,4 @@
-From b54b5f0987089c93c3bd5ecd3ede8e5cc386f890 Mon Sep 17 00:00:00 2001
+From 8dd28c09c9ba0aa2cf33a0c86f6f8cf8028d4c0a Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Thu, 24 Dec 2026 16:18:36 +0800
 Subject: [PATCH 17/31] feat(ai): send a stable session-id header so the

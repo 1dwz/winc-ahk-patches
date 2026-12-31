@@ -1,4 +1,4 @@
-From 5d96edfb91f768a157260696b60c940f7491a513 Mon Sep 17 00:00:00 2001
+From a2896388cbcd7e98440d819334030b7c9a5c4811 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 01:01:45 +0800
 Subject: [PATCH 25/31] style: cargo fmt

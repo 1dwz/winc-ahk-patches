@@ -1,4 +1,4 @@
-From 874a10efc028f3b0863ae7825602227e74f9fb68 Mon Sep 17 00:00:00 2001
+From 0abd5b6bf19dfdbfb84d1a81f6a9e11823438eb4 Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Sat, 26 Dec 2026 16:27:47 +0800
 Subject: [PATCH 26/31] refactor(ai): drop the pi bridge in the built-in
@@ -1071,10 +1071,10 @@ index f9dc13dcf..f60eafc42 100644
              NewSshTerminal => self.open_terminal_host_picker(),
              CloseTerminal => self.close_terminal_pane(),
 diff --git a/crates/winc-app/src/app/lifecycle/events.rs b/crates/winc-app/src/app/lifecycle/events.rs
-index 1466437dd..2b6390152 100644
+index 6e46bc638..4148f2a7e 100644
 --- a/crates/winc-app/src/app/lifecycle/events.rs
 +++ b/crates/winc-app/src/app/lifecycle/events.rs
-@@ -1260,7 +1260,7 @@ impl App {
+@@ -1261,7 +1261,7 @@ impl App {
          earliest(&mut wake, self.reading_tick(now));
          let files = self.visible_files_tick(now);
          earliest(&mut wake, files);
@@ -1084,10 +1084,10 @@ index 1466437dd..2b6390152 100644
          earliest(&mut wake, self.hold_terminal_preedit(now));
          earliest(&mut wake, self.auto_save_tick(now));
 diff --git a/crates/winc-app/src/app/terminal.rs b/crates/winc-app/src/app/terminal.rs
-index f53a4555f..8c3a7feb5 100644
+index 0b44273c1..89f91cf34 100644
 --- a/crates/winc-app/src/app/terminal.rs
 +++ b/crates/winc-app/src/app/terminal.rs
-@@ -865,11 +865,9 @@ impl App {
+@@ -899,11 +899,9 @@ impl App {
          self.new_terminal_tab_with(cwd, None);
      }
  
@@ -1102,10 +1102,10 @@ index f53a4555f..8c3a7feb5 100644
  
      /// 在 `cwd` 用 `shell` 新建一个终端标签，启动时带上额外的环境变量 `env`（`None` 的 shell 是
 diff --git a/crates/winc-config/src/plugin.rs b/crates/winc-config/src/plugin.rs
-index a571287e0..01bb15781 100644
+index 875631d1b..f7c526285 100644
 --- a/crates/winc-config/src/plugin.rs
 +++ b/crates/winc-config/src/plugin.rs
-@@ -83,8 +83,8 @@ pub use requires::{
+@@ -85,8 +85,8 @@ pub use requires::{
      MAX_REQUIREMENT_MESSAGE_CHARS, MAX_REQUIREMENTS, Requirement, Wanted, merged, setting_program,
  };
  pub use server::{
@@ -1288,10 +1288,10 @@ index 400c2d974..ae013db3a 100644
              NewSshTerminal => t!("cmd-new-ssh-terminal"),
              CloseTerminal => t!("cmd-close-terminal"),
 diff --git a/crates/winc-pty/src/helper.rs b/crates/winc-pty/src/helper.rs
-index 35f031ac9..c88e8bb36 100644
+index 4c13e3a96..3a68b4de1 100644
 --- a/crates/winc-pty/src/helper.rs
 +++ b/crates/winc-pty/src/helper.rs
-@@ -1353,8 +1353,6 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1389,8 +1389,6 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
      const SCRIPT_VARS: &[&[u8]] = &[b"WINC_PROMPT", b"WINC_PYTHON", b"WINC_PYTHON_ENV"];
      // 开出终端的应用的地址，终端中的 `winc --wait` 据此交给它打开。
      const OWNER: &[u8] = b"WINC_TERMINAL";
@@ -1300,7 +1300,7 @@ index 35f031ac9..c88e8bb36 100644
      // 调试适配器为在终端中启动的 Node.js 程序指定的变量，程序据此连接适配器。
      const INSPECTOR: &[u8] = b"VSCODE_INSPECTOR_OPTIONS";
      const REPLACED: &[&[u8]] = &[
-@@ -1370,10 +1368,7 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
+@@ -1406,10 +1404,7 @@ fn environment(env: Vec<(Vec<u8>, Vec<u8>)>) -> Vec<(Vec<u8>, Vec<u8>)> {
              !REPLACED.contains(&&key[..])
                  && !SESSION.contains(&&key[..])
                  && (!SESSION_PREFIXES.iter().any(|p| key.starts_with(p)) || key == INSPECTOR)

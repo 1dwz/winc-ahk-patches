@@ -1,4 +1,4 @@
-From 9b62f05e4ca8c0ceb5fc210dced51b1d94117979 Mon Sep 17 00:00:00 2001
+From 9358977b89b3dd88b136f53d076c900f1e609a9f Mon Sep 17 00:00:00 2001
 From: 9115 <1dwz@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 23:00:53 +0800
 Subject: [PATCH 01/31] feat(syntax): add AutoHotkey language highlighting
